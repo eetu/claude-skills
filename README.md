@@ -16,7 +16,7 @@ plugins/
       lint-format/                   formatter + linter everywhere, zero warnings
       brevity/                       a line must inform or go
       no-iteration-narration/        comments describe the final model
-      ts-style/                      TS/JS house style (Biome or eslint)
+      ts-style/                      TS/JS house style (Biome)
       svelte/                        Svelte + SvelteKit style
       npm-release/                   versioning and publishing npm libraries
       fish/                          the default shell, and bash -c one-liners

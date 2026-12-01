@@ -69,11 +69,12 @@ name a trusted publisher: the GitHub repo and the workflow file
 (`release.yaml`), with publishing allowed. A package's first publish is by hand,
 or through an org-level trusted publisher. When it fails:
 
-| error                         | means                                                                 |
-| ----------------------------- | --------------------------------------------------------------------- |
-| `E404` on publish             | no trusted publisher matches this repo + workflow                     |
-| `E403 OIDC permission denied` | the trusted publisher exists but isn't allowed to publish             |
-| provenance rejected           | `--provenance` from a private repo; drop it while the repo is private |
+| error                         | means                                                                                                                      |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `E404` on publish             | no trusted publisher matches this repo + workflow                                                                          |
+| `E403 OIDC permission denied` | the trusted publisher exists but isn't allowed to publish                                                                  |
+| `ENEEDAUTH` on publish        | the OIDC exchange failed and no token was there to fall back on; recreate the trusted publisher, even one that looks right |
+| provenance rejected           | `--provenance` from a private repo; drop it while the repo is private                                                      |
 
 `--provenance` is for public repos only (glowbox, dab); korpi is private and
 publishes without it.

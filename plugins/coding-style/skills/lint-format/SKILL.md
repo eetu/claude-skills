@@ -1,6 +1,6 @@
 ---
 name: lint-format
-description: Language-agnostic rule for tooling on every project — always wire up the standard formatter and linter for the language, run with defaults unless a project rule overrides, and keep the build at zero warnings (fix the code, or disable narrowly with a stated reason). Use when starting a project, adding files in a new language, or reviewing any code in any language (TS, Python, Rust, Go, shell, etc.). Language-specific configs layer on top — e.g. ts-style pins Biome (biome-config) or eslint+prettier (eslint-config). Ships an example .editorconfig (spaces, cross-language indentation/line-width) to copy into new repos.
+description: Language-agnostic rule for tooling on every project — always wire up the standard formatter and linter for the language, run with defaults unless a project rule overrides, and keep the build at zero warnings (fix the code, or disable narrowly with a stated reason). Use when starting a project, adding files in a new language, or reviewing any code in any language (TS, Python, Rust, Go, shell, etc.). Language-specific configs layer on top — e.g. ts-style pins Biome (biome-config). Ships an example .editorconfig (spaces, cross-language indentation/line-width) to copy into new repos.
 user-invocable: true
 ---
 
@@ -19,9 +19,8 @@ part of the normal check (a `validate` / `check` / CI step). No project ships
 without them. Use the de-facto community tool unless a project rule says
 otherwise:
 
-- **TS/JS** — Biome via `biome-config` for libraries, node and plain web;
-  eslint and prettier via `eslint-config` for Svelte apps and apps already on
-  it (see [[ts-style]])
+- **TS/JS** — Biome via `biome-config`: node and plain web, React, Svelte (see
+  [[ts-style]])
 - **Python** — ruff (format + lint)
 - **Rust** — `cargo fmt` + `cargo clippy`
 - **Go** — `gofmt`/`goimports` + `go vet`
@@ -52,18 +51,18 @@ boring, more uniform diffs.
 Indentation, line width, and newline/charset hygiene aren't per-tool taste —
 they're shared facts every editor and formatter should agree on. Declare them
 once in a root **`.editorconfig`** instead of scattering `useTabs`/`printWidth`
-across each tool's rc. Prettier reads `.editorconfig` for `indent_style`,
-`indent_size`/`tab_width`, `max_line_length`, and `end_of_line`; editors read it
-natively; rustfmt/gofmt ignore it but already match it.
+across each tool's rc. Editors read it natively; rustfmt/gofmt ignore it but
+already match it. Biome reads it only with `formatter.useEditorconfig` (off by
+default, and never `max_line_length`); the `biome-config` presets set the same
+2 spaces and 100 columns themselves.
 
 - **Spaces, not tabs** — except where a tool _requires_ tabs (Go/gofmt, Makefile
   recipes). YAML forbids tabs outright; never override it to tabs.
 - It's the **single sanctioned place** for the rare width override the section
   above allows — change it here once and fleet-wide tools follow.
-- A per-tool rc then carries **only what `.editorconfig` can't express** — e.g.
-  `.prettierrc` holds just plugins (`prettier-plugin-svelte`) + parser overrides,
-  not indent/width/quote style (formatting stays delegated to tooling, see
-  [[ts-style]]).
+- A per-project rc then carries **only what `.editorconfig` and the shared
+  config can't express** — e.g. `biome.json` holds the preset's `extends` and the
+  project's exclusions, not indent/width/quote style (see [[ts-style]]).
 
 Copy `editorconfig.example` to the repo root as `.editorconfig` and trim the
 language blocks you don't need.

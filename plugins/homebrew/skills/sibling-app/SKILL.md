@@ -277,7 +277,8 @@ frontend/.node-version` → yarn install --immutable → lint, format,
   (per-image SARIF category).
 - **`dependabot.yaml`:** npm(`/frontend`) + cargo(`/`) + docker + github-actions,
   **plus one ecosystem per non-Rust sidecar** (e.g. pip/uv at `/shim`, `/backend`);
-  group react/tanstack/axum/tokio; ignore eslint major. **Cooldown rule:** code
+  group react/tanstack/axum/tokio; `@biomejs/biome` stays out of the minor/patch
+  group, since a bump can reformat code. **Cooldown rule:** code
   ecosystems (npm/cargo/pip/uv) get the full set — `default-days: 7`,
   `semver-major-days: 14`, `semver-minor-days: 7`, `semver-patch-days: 5`;
   **docker + github-actions take `default-days` only** — the `semver-*` keys

@@ -34,8 +34,8 @@ user-invocable: true
    a cloned React sibling's `themes.ts` as a shortcut when one exists. That TS
    file is then the in-repo source of truth, not drift. One warm accent, 6px soft
    cards, light/dark via `prefers-color-scheme`.
-4. **Code from `ts-style`.** Same eslint-config, prettier, import sort, scripts
-   (`dev/build/lint/format/typecheck/validate/preview`).
+4. **Code from `ts-style`.** Same `biome-config` preset (`/svelte`, `/react`),
+   scripts (`dev/build/lint/lint:fix/typecheck/validate/preview`).
 5. **Data layer = a thin fetch wrapper + cache/revalidate** over the backend's
    JSON. Types hand-written to match the Rust structs (no codegen — see
    `sibling-app`).
@@ -274,7 +274,7 @@ failed lazy-chunk imports. Have the SPA notice a new build and reload itself.
   `frontend/src/themes.ts` (mirrors `halo-design` tokens); components call
   `useTheme()` and style via the `css={{}}` prop. **Not** tailwind / CSS-modules.
 - **Routing:** `@tanstack/react-router` (file-based, `autoCodeSplitting`); single-
-  view apps skip the router. `eslint.config.js` then also spreads
+  view apps skip the router. An app still on `eslint-config` also spreads
   `@tanstack/eslint-plugin-router` `flat/recommended`.
 - **Data:** `swr`. **Misc:** `classnames`, `usehooks-ts`.
 - Component/handler/type conventions: see `ts-style` (named function components,
@@ -319,22 +319,16 @@ sibling Svelte app's `frontend` is an optional fuller example.
   started/stopped from an `$effect` — see `createResource.svelte.ts.example`).
   No `swr`.
 - **Routing:** SvelteKit file-based routes. Single-view apps just use `+page.svelte`.
-- **Lint/format:** use the shared **`@anarkisti/eslint-config/svelte`** preset
-  (the published npm package — a factory, since it needs your
-  `svelte.config.js`):
-  `import svelte from "@anarkisti/eslint-config/svelte"; import svelteConfig from
-"./svelte.config.js"; export default svelte(svelteConfig);` (see
-  `eslint.config.js.example`). It bundles `eslint-plugin-svelte` recommended +
-  prettier + the TS parser wiring. Prettier needs `prettier-plugin-svelte`,
-  which **requires a minimal `.prettierrc`** to load it (see
-  `coding-style:svelte`'s `prettierrc.example`); `typecheck` = `svelte-check`
+- **Lint/format:** the shared **`@anarkisti/biome-config/svelte`** preset, one
+  `biome check` for lint, format and import order (`biome.json` from
+  `coding-style:svelte`'s `biome.json.example`); `typecheck` = `svelte-check`
   (not `tsc`). Scripts otherwise identical
-  (`dev/build/lint/format/typecheck/validate`). See `coding-style:svelte` for
+  (`dev/build/lint/lint:fix/typecheck/validate`). See `coding-style:svelte` for
   the `.svelte` conventions.
 
 Dockerfile/CI deltas vs React: **none of substance** — the `frontend-build`
 stage is still just `yarn build`, and CI's frontend job runs the same
-`lint/format/typecheck/build` (+ `test`, see below). Only `typecheck` resolves to
+`lint/typecheck/build` (+ `test`, see below). Only `typecheck` resolves to
 `svelte-check`.
 
 ## Testing (frontend)
@@ -383,10 +377,9 @@ rename off `.example`, and replace `<app>`/placeholder types with the real ones:
 - `vite.config.ts.example` — `:5173` dev server + `/api`,`/status` → `:3010` proxy.
 - `svelte.config.js.example` — adapter-static, `pages/assets: dist`,
   `fallback: index.html`.
-- `eslint.config.js.example` — the `@anarkisti/eslint-config/svelte` factory spread.
 - `api.ts.example` — the thin fetch wrapper (`ApiError` + `request<T>` + `api` object).
 - `createResource.svelte.ts.example` — the rune resource helper (reactive
   `data/error/loading`, `start()`/`stop()` driven from an `$effect`, optional poll).
 
-The `.prettierrc` (required to load `prettier-plugin-svelte`) and the `.svelte`
-code conventions live in `coding-style:svelte`. Icons: see the recipe above.
+`biome.json` and the `.svelte` code conventions live in `coding-style:svelte`.
+Icons: see the recipe above.
