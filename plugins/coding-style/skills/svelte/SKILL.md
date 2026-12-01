@@ -1,12 +1,12 @@
 ---
 name: svelte
-description: Svelte (runes) + SvelteKit house code style for eetu's projects — the .svelte conventions that layer on top of ts-style (which still governs all .ts). Covers runes (state/derived/props/effect), callback-prop events, snippets over slots, scoped styles consuming halo-design tokens, .svelte.ts modules for shared reactive state, keyed each, file-based routing with resolve()/page, and the @anarkisti/eslint-config/svelte preset. Use when writing or reviewing any Svelte/SvelteKit code.
+description: Svelte (runes) + SvelteKit house code style for eetu's projects — the .svelte conventions that layer on top of ts-style (which still governs all .ts). Covers runes (state/derived/props/effect), callback-prop events, snippets over slots, scoped styles consuming halo-design tokens, .svelte.ts modules for shared reactive state, keyed each, file-based routing with resolve()/page, and the @anarkisti/biome-config/svelte preset. Use when writing or reviewing any Svelte/SvelteKit code.
 user-invocable: true
 ---
 
 > **Priors, not rails.** Current house conventions for the Svelte stack.
 > Svelte (runes) + SvelteKit, TypeScript-first. If a
-> convention fights a better pattern, propose the change to `eslint-config` (the
+> convention fights a better pattern, propose the change to `biome-config` (the
 > `svelte` preset) or this skill so the fleet moves together — don't silently
 > diverge. `ts-style` still governs everything inside `<script lang="ts">`; this
 > only adds the `.svelte`-specific layer. Pairs with `spa-frontend` (app stack)
@@ -22,26 +22,25 @@ No legacy reactivity — no `export let`, no `$:`, no `on:` directive, no
 
 ## Tooling does the mechanical work
 
-Lint/format come from **`@anarkisti/eslint-config/svelte`** (the published npm
-package — a factory; pass your `svelte.config.js`, see that repo). It composes the node base
-(`typescript-eslint` + import-sort + unused-imports + prettier) with
-`eslint-plugin-svelte` recommended + prettier. Formatting is **prettier +
-`prettier-plugin-svelte`**, which **requires a `.prettierrc`** to load the
-plugin — copy the shipped `prettierrc.example` to `.prettierrc`. It holds ONLY
-the plugin + the `*.svelte` parser override; formatting/width still come from
-the repo `.editorconfig` (100 col). `eslint.config.js` is two lines:
+Lint, format and import order come from **`@anarkisti/biome-config/svelte`**
+(install per ts-style). Copy the shipped `biome.json.example` to `biome.json`.
 
-```javascript
-import svelte from "@anarkisti/eslint-config/svelte";
+- **Formatting** matches `prettier-plugin-svelte`, with whitespace `strict`: a
+  component compiles to the same output after formatting. `src/app.html` is
+  formatted and linted too, its inline `<script>` included. `static/` holds
+  shipped assets, so the example keeps Biome off it.
+- **Svelte rules** are all `nursery` in Biome, so the preset leaves them off. The
+  app turns on `useSvelteRequireEachKey`, `noSvelteAtHtmlTags` and
+  `useSvelteKitResolve`. `@biomejs/biome` is pinned exactly, so a rule leaving
+  nursery breaks only this app's Biome bump.
+- **Biome lints less of Svelte** than `eslint-plugin-svelte` (no unused-props or
+  `prefer-writable-derived`): the conventions below cover those in review.
 
-import svelteConfig from "./svelte.config.js";
-
-export default svelte(svelteConfig);
-```
-
-Scripts mirror ts-style: `lint`, `lint:fix`, `format`, `format:fix`, plus
-**`typecheck` = `svelte-check`** (not `tsc`), and `validate` = the three. Never
-hand-sort imports or argue layout — run `yarn lint:fix` / `yarn format:fix`.
+Scripts: `lint` = `biome check .`, `lint:fix` = `biome check --write .`,
+**`typecheck` = `svelte-check`** (not `tsc`), `validate` = typecheck + lint.
+`svelte-check` needs TypeScript 6; its experimental `--tsgo` flag checks with
+TypeScript 7, installed beside 6. Never hand-sort imports or argue layout — run
+`yarn lint:fix`.
 
 ## The conventions tooling can't enforce
 
@@ -68,9 +67,10 @@ hand-sort imports or argue layout — run `yarn lint:fix` / `yarn format:fix`.
   (`onclick={…}`, no colon).
 - **Composition = snippets**, not slots: `{#snippet row(item)}…{/snippet}` +
   `{@render row(x)}`; pass snippets as props (incl. `children`).
-- **Always key `{#each}`**: `{#each rows as row (row.id)}` — `svelte/require-each-key`
+- **Always key `{#each}`**: `{#each rows as row (row.id)}` — `useSvelteRequireEachKey`
   is on, and unkeyed lists mis-patch on reorder.
-- **Never `{@html}`** unless the value is provably sanitized (`svelte/no-at-html-tags`).
+- **Never `{@html}`** unless the value is provably sanitized (`noSvelteAtHtmlTags`;
+  a sanitized use takes a `biome-ignore` with the reason).
 - **Shared reactive state lives in `.svelte.ts` modules** — runes work there too.
   This is the store layer (the jotai/`useSettings` equivalent): the moment **two**
   components read the same state, hoist it here and import it directly — do **not**
@@ -108,8 +108,8 @@ hand-sort imports or argue layout — run `yarn lint:fix` / `yarn format:fix`.
   `adapter-static`, root `+layout.ts` with `ssr = false; prerender = false`, no
   `+*.server.ts` / `+server.ts`.
 - **Internal links via `resolve()`** from `$app/paths`; **active route via the
-  `page` rune** from `$app/state` (not the legacy `$app/stores`). This satisfies
-  `svelte/no-navigation-without-resolve`.
+  `page` rune** from `$app/state` (not the legacy `$app/stores`).
+  `useSvelteKitResolve` enforces the `resolve()`.
 - **Data** = the same thin `api.ts` fetch wrapper as React apps (types
   hand-mirrored from the Rust structs); poll/cache with a rune resource, not `swr`.
 
@@ -117,5 +117,5 @@ hand-sort imports or argue layout — run `yarn lint:fix` / `yarn format:fix`.
 
 Live examples (if cloned): a sibling Svelte app's `frontend/src` — `routes/+layout.svelte`
 (tabs/resolve/page), `lib/components/*.svelte` (props/snippets/scoped styles), a
-`*.svelte.ts` runes module, `lib/api.ts`. Preset source: the `eslint-config`
-repo's `svelte.js`.
+`*.svelte.ts` runes module, `lib/api.ts`; nib's `frontend/` for the Biome setup.
+Preset source: the `biome-config` repo's `svelte.json`.

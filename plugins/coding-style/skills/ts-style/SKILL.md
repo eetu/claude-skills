@@ -1,11 +1,11 @@
 ---
 name: ts-style
-description: TypeScript/JavaScript house code style for eetu's projects — enforced by the shared @anarkisti/biome-config (libraries, node, plain web, React) or @anarkisti/eslint-config (Svelte apps) npm packages. Covers the conventions that aren't auto-fixable: named function declarations for components vs const-arrow for callbacks, type over interface, inline type imports, default-export-per-component, nullish/optional-chaining, comment discipline (the final model, never the iteration journey), and how import sorting + formatting are delegated to tooling. Use when writing or reviewing any TS/JS in any project (frontend, node, scripts) — not tied to any framework or app stack.
+description: TypeScript/JavaScript house code style for eetu's projects — enforced by the shared @anarkisti/biome-config npm package (presets for node and plain web, React, Svelte; @anarkisti/eslint-config only in apps not yet moved to it). Covers the conventions that aren't auto-fixable: named function declarations for components vs const-arrow for callbacks, type over interface, inline type imports, default-export-per-component, nullish/optional-chaining, comment discipline (the final model, never the iteration journey), and how import sorting + formatting are delegated to tooling. Use when writing or reviewing any TS/JS in any project (frontend, node, scripts) — not tied to any framework or app stack.
 user-invocable: true
 ---
 
 > **Priors, not rails.** These are the current house conventions, enforced by
-> `biome-config` or `eslint-config`. They keep diffs boring and code uniform. If
+> `biome-config`. They keep diffs boring and code uniform. If
 > a convention actively fights a better pattern (new language feature, a rule
 > that's aged out), propose the change _to the shared config's repo_ so the whole
 > fleet moves together — don't silently diverge in one project.
@@ -43,17 +43,20 @@ the Dockerfile's node stage.
 
 ## Tooling does the mechanical work — don't hand-fight it
 
-Two shared configs, one per kind of project; both are published npm packages:
+Every project lints and formats with **`@anarkisti/biome-config`**, a published
+npm package with one preset per kind of project:
 
-| Project                                | Config                                         |
-| -------------------------------------- | ---------------------------------------------- |
-| library, node, plain web, React        | `@anarkisti/biome-config` (`/react` for React) |
-| Svelte app, and apps already on eslint | `@anarkisti/eslint-config`                     |
+| Project                  | Preset                           |
+| ------------------------ | -------------------------------- |
+| library, node, plain web | `@anarkisti/biome-config`        |
+| React                    | `@anarkisti/biome-config/react`  |
+| Svelte, SvelteKit        | `@anarkisti/biome-config/svelte` |
 
 ### Biome (`@anarkisti/biome-config`)
 
-`yarn add -D @anarkisti/biome-config @biomejs/biome`, then a `biome.json` beside
-`package.json`: `{ "extends": ["@anarkisti/biome-config"] }` (or `/react`).
+`yarn add -D @anarkisti/biome-config` and `yarn add -D -E @biomejs/biome`, then a
+`biome.json` beside `package.json`: `{ "extends": ["@anarkisti/biome-config"] }`
+(or `/react`, `/svelte`; Svelte specifics in `coding-style:svelte`).
 Scripts: `"lint": "biome check ."`, `"lint:fix": "biome check --write ."` —
 formatting, linting and import order in one pass, so there is no separate
 `format` script. The preset formats in Prettier's style (2 spaces, double quotes,
@@ -64,49 +67,34 @@ imports and warns on unused variables (`_`-prefixed ones are ignored).
 - **Biome doesn't depend on the `typescript` package**, so it never holds back a
   TypeScript upgrade. typescript-eslint pins a TS peer range; a project on a new
   TS major (korpi is on TS 7) can't wait for it.
+- **`@biomejs/biome` is pinned exactly** (`-E`). A Biome release can reformat
+  code or promote a rule, so each bump lands as its own PR with its fixes.
 - An `extends` inside an extended config is not applied, so a preset is
   self-contained. The presets leave `vcs` off: list exclusions in
   `files.includes` (`["**", "!dist", "!.yarn"]`).
 - Project rules go in `overrides` in the project's `biome.json` (korpi denies
   `document`/`window` globals in library code there).
 
-### eslint (`@anarkisti/eslint-config`)
+### Apps still on eslint (`@anarkisti/eslint-config`)
 
-Style is enforced by **`@anarkisti/eslint-config`** — the published npm package
-(`"@anarkisti/eslint-config": "^X.Y.Z"`), **not** the legacy
-`github:eetu/eslint-config` git dep (those tags are gone, and consuming it as a
-git dep also trips a Node `require(esm)` assertion under yarn). Also add
-`typescript` + `typescript-eslint` as direct devDeps. Import the matching
-preset — `@anarkisti/eslint-config/react`, `/node`, `/svelte`, or `/web` (plain
-browser / vanilla-JS, no framework). It composes:
-
-- `@eslint/js` recommended + `typescript-eslint` recommended
-- **`simple-import-sort`** — imports/exports auto-sorted (error). Never reorder
-  imports by hand; run `yarn lint:fix`.
-- **`unused-imports`** — unused _imports_ error; unused _vars_ warn, ignored when
-  prefixed `_` (`argsIgnorePattern`/`varsIgnorePattern` = `^_`).
-- **prettier** — 2-space, double quotes, semicolons, trailing commas. Line
-  width per the repo `.editorconfig` (100; Prettier's bare default is 80 absent
-  the file). No rc for plain TS; plugins (e.g. `prettier-plugin-svelte`) need a
-  minimal `.prettierrc` — see `lint-format` / `coding-style:svelte`. Run
-  `yarn format` / `format:fix`; don't argue layout.
-
-`react` config adds `@eslint-react` recommended-typescript + `react-refresh`.
-Per-project `eslint.config.js` is tiny: spread `@anarkisti/eslint-config/react` (and
-`@tanstack/eslint-plugin-router` flat/recommended first if the app uses the
-router). Scripts: `lint`, `lint:fix`, `format`, `format:fix`, `typecheck`
-(`tsc --noEmit`), `validate` (= typecheck + lint + format).
+Older apps run **`@anarkisti/eslint-config`** (`/node`, `/react`, `/svelte`,
+`/web`) with Prettier, and scripts `lint`, `lint:fix`, `format`, `format:fix`,
+`typecheck`, `validate` (= all three). Don't start a project on it; move an app
+to `biome-config` when its lint setup next needs work. nib's `frontend/` shows the
+move for a Svelte app: ESLint, Prettier and their configs out, `biome.json` in,
+`format` scripts gone, then `biome check --write` and the remaining findings by
+hand. Use the published package, never the `github:eetu/eslint-config` git dep
+(its tags are gone, and yarn trips a Node `require(esm)` assertion on it).
 
 ## Zero warnings — TS specifics
 
 The general posture lives in **lint-format**: tooling always present, defaults
 unless overridden, `validate` clean before landing, fix-or-disable-with-reason.
 Here that floor is concrete: TS/JS tooling is **pinned by the shared config**
-(`biome-config` or `eslint-config`, per the table above) — that's the project
-rule that overrides "community default", so use one of them, don't bring your
-own. When you must disable, scope it with a reason:
-`// biome-ignore lint/<group>/<rule>: reason` or
-`// eslint-disable-next-line <rule> -- reason`. Recurring disables mean the rule
+(`biome-config`, per the table above) — that's the project rule that overrides
+"community default", so use it, don't bring your own. When you must disable,
+scope it with a reason: `// biome-ignore lint/<group>/<rule>: reason` (on
+eslint: `// eslint-disable-next-line <rule> -- reason`). Recurring disables mean the rule
 is mis-tuned — fix it in the shared config (per the priors note above), not
 per-project.
 
@@ -156,7 +144,6 @@ the code got here, so:
 
 ## Reference
 
-Live examples (if cloned): `korpi` (a Biome library on TS 7), `dice`'s
-`frontend/` (SvelteKit on eslint-config). The configs' sources: the
-`biome-config` repo's `{base,react}.json`, the `eslint-config` repo's
-`{node,react,svelte,web}.js`.
+Live examples (if cloned): `korpi` (a Biome library on TS 7), `nib`'s
+`frontend/` (SvelteKit on `biome-config/svelte`). The presets' source: the
+`biome-config` repo's `{base,react,svelte}.json`.

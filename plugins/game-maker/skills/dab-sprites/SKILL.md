@@ -52,8 +52,9 @@ a dev server: `npx @anarkisti/dab mcp --root <folder>` over stdio.
 
 Say so in the game's CLAUDE.md ("sprites are dab files: edit them there"), so
 nobody grows a second editor in the game. **Trap: formatters.** dab writes one
-frame row per line; Prettier packs short arrays and turns small sprites into a
-wall of quoted strings. Put the folder in `.prettierignore`.
+frame row per line; Biome and Prettier pack short arrays and turn small sprites
+into a wall of quoted strings. Keep the formatter off the folder (a `!` entry in
+`biome.json`'s `files.includes`, or `.prettierignore`).
 
 ## Drawing through the MCP
 

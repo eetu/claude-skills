@@ -11,9 +11,6 @@ updates:
       semver-major-days: 14
       semver-minor-days: 7
       semver-patch-days: 5
-    ignore:
-      - dependency-name: "eslint"
-        update-types: ["version-update:semver-major"]
     groups:
       # Group the framework family (svelte/@sveltejs/* here; react/tanstack on a
       # React app) + vite, plus a catch-all minor/patch group.
@@ -26,10 +23,13 @@ updates:
         patterns:
           - "vite"
           - "@vitejs/*"
+      # A Biome bump can reformat code; it comes alone, with its fixes.
       minor-and-patch:
         update-types:
           - "minor"
           - "patch"
+        exclude-patterns:
+          - "@biomejs/biome"
 
   - package-ecosystem: "cargo"
     directory: "/"

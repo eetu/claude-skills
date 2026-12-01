@@ -1,8 +1,8 @@
 # EditorConfig — https://editorconfig.org
 # Copy to a repo root as `.editorconfig`. One file = the cross-language source of
-# truth for indentation, line width, and newline/charset hygiene. Prettier reads
-# it (indent_style, indent_size/tab_width, max_line_length, end_of_line); most
-# editors read it natively; rustfmt/gofmt ignore it but already match these.
+# truth for indentation, line width, and newline/charset hygiene. Most editors
+# read it natively; rustfmt/gofmt ignore it but already match these; the
+# biome-config presets set the same indent and width themselves.
 # Trim the language blocks the repo doesn't use.
 root = true
 
@@ -13,8 +13,8 @@ insert_final_newline = true
 trim_trailing_whitespace = true
 indent_style = space
 indent_size = 2
-# Prettier's default is 80. Line width is the one knob most repos override; set it
-# here once and every editor + Prettier follows. Delete the line to keep 80.
+# Line width is the one knob most repos override; set it here once and editors
+# follow. 100 matches the biome-config presets.
 max_line_length = 100
 
 # Rust (rustfmt) and Python (PEP 8) indent with 4 spaces.
