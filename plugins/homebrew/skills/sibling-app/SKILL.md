@@ -179,7 +179,9 @@ applies unchanged.
 3. Frontend skeleton → `spa-frontend`. **New-app default = SvelteKit (Svelte);**
    pick another framework only with a reason. → `spa-frontend`.
 4. Per-app design skill → `halo-design` (copy `colors_and_type.css`, swap the
-   four deltas: glyph, wordmark text, layout, voice).
+   four deltas: glyph, wordmark text, layout, voice). Ask the user whether the
+   fonts are bundled or fetched from Google (`halo-design`, Fonts); the answer
+   sets the CSP's font hosts (`rust-axum`) and goes in the app's `CLAUDE.md`.
 5. Tooling (this skill): copy the starter files (below), substitute `<name>`,
    then run `./install-hooks.sh`.
 6. `SECURITY.md`: from `SECURITY.md.example` (below), fill threat-model/

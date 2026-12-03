@@ -143,11 +143,13 @@ Svelte, no difference here. (The full handler + `csp_layer()` ship in
 
 - **CSP in-code** via `tower_http::set_header::SetResponseHeaderLayer` on all
   responses: `default-src 'self'; script-src 'self' <inline hashes>; style-src
-'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data:
-https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self';
-manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none';
-form-action 'self'`. (`manifest-src 'self'` so the SPA's webmanifest loads —
-  spa-frontend ships one.) Extend `img-src`/`media-src` per app. **HSTS /
+'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:;
+connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri
+'self'; object-src 'none'; form-action 'self'`. (`manifest-src 'self'` so the
+  SPA's webmanifest loads — spa-frontend ships one.) Extend `img-src`/`media-src`
+  per app; an app whose fonts come from Google (halo-design, Fonts) adds
+  `https://fonts.googleapis.com` to `style-src` and `https://fonts.gstatic.com`
+  to `font-src`. **HSTS /
   X-Frame-Options / X-Content-Type-Options are Traefik's job**, not the
   binary's. Two details the shipped `csp_layer` exists to get right:
   - **`script-src` carries a sha256 per inline script, computed at startup from

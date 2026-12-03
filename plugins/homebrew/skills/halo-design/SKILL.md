@@ -27,8 +27,9 @@ artifacts _or_ production code as appropriate.
 ## Files in this skill
 
 - `colors_and_type.css` — **canonical tokens**. The source of truth. Copy
-  verbatim into a new project. Light + dark, fonts, geometry, shadow, motion,
-  plus `.halo-wordmark` / `.halo-card` primitives.
+  verbatim into a new project. Light + dark, font families, geometry, shadow,
+  motion, plus `.halo-wordmark` / `.halo-card` primitives. It loads no font:
+  see [Fonts](#fonts-bundled-or-from-google).
 - `assets/halo-logo.svg`, `assets/halo-wordmark.svg` — halo's ring glyph, the
   reference example of the glyph convention (see below).
 - `assets/mermaid-halo.md` — the family theme for **Mermaid diagrams** (light +
@@ -124,19 +125,40 @@ apps that render diagrams client-side pick light/dark at
 `mermaid.initialize` time. Derived from `colors_and_type.css` — when a token
 moves there, move it in the Mermaid asset too.
 
+## Fonts: bundled or from Google
+
+`colors_and_type.css` names the families and loads none. A new app asks once,
+at its scaffold (`sibling-app`), where they come from, and its `CLAUDE.md`
+records the answer.
+
+- **Bundled**: `@fontsource-variable/inter` and
+  `@fontsource-variable/space-grotesk`, imported once after `halo.css`; woff2
+  only, about 280 KB for every script. The CSP stays same-origin and the app
+  works offline. Pick it when the app shows anything private (logs, a terminal,
+  personal data) or runs on the LAN.
+- **Google**: fine for public pages, docs and mockups. One line in the app's
+  own stylesheet (a `<link>` in static HTML), never in `halo.css`; the CSP adds
+  `https://fonts.googleapis.com` to `style-src` and `https://fonts.gstatic.com`
+  to `font-src`. Every page load asks Google, from the visitor's address, and
+  the browser fetches only the subsets for the scripts the page draws, so
+  Google also learns which scripts it shows.
+
+```css
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600&display=swap");
+```
+
 ## Three ways to apply
 
 **A. Static HTML** (mockups, docs pages, prototypes): `<link>` or inline
 `colors_and_type.css`, use the `--halo-*` vars and `.halo-card` /
 `.halo-wordmark` primitives directly. Don't re-derive tokens by hand — that's
-how an app once drifted to its own names; copy the canonical file.
+how an app once drifted to its own names; copy the canonical file. Mockups take
+the fonts from Google.
 
 **B. Svelte** (the default for new apps): copy `colors_and_type.css` verbatim to
 `src/lib/styles/halo.css` and import it once in the root `+layout.svelte`;
-components read the `--halo-*` vars in their scoped `<style>` blocks. Self-host
-the fonts (`@fontsource/inter`, `@fontsource/space-grotesk`, the weights the
-tokens use) so the CSP stays same-origin and the app works offline on the LAN.
-A theme setting writes the resolved `light`/`dark` to `<html data-theme>`, which
+components read the `--halo-*` vars in their scoped `<style>` blocks. The fonts
+come as the app chose ([Fonts](#fonts-bundled-or-from-google)). A theme setting writes the resolved `light`/`dark` to `<html data-theme>`, which
 the tokens key off; without it they follow `prefers-color-scheme`. The wordmark
 is a `Wordmark.svelte`. `dice` is the live example.
 
