@@ -165,8 +165,9 @@ applies unchanged.
   with `LIWAN_SCRIPT_URL` + `LIWAN_ENTITY` set, nginx injects the tracker before
   `</head>`; unset, the page is served untouched. A bad value logs and disables
   tracking, never stops nginx. Half a configuration is an error, not a choice.
-- **CI:** one job (lint, format, typecheck, test, build); no path filter or
-  `ci-gate` needed with a single job. dependabot covers npm at `/`, docker and
+- **CI:** one job (lint, format, typecheck, test, build), on the triggers and
+  pins of `coding-style:gh-workflows`; with one job there's nothing to filter, and
+  it can be the required check itself. dependabot covers npm at `/`, docker and
   github-actions.
 
 ## Scaffold order
@@ -208,7 +209,7 @@ for the multi-service / polyglot fan-out.
 | `Dockerfile.example`                 | `Dockerfile`                         | vendored-yarn → xx cross-compile → scratch            |
 | `dependabot.yaml.example`            | `.github/dependabot.yml`             | npm `/frontend` + cargo `/` + docker + actions        |
 | `SECURITY.md.example`                | `SECURITY.md`                        | threat-model skeleton                                 |
-| `workflows/ci.yaml.example`          | `.github/workflows/ci.yaml`          | resolve SHAs first                                    |
+| `ci.yaml.example` in `gh-workflows`  | `.github/workflows/ci.yaml`          | → `coding-style:gh-workflows`; resolve SHAs first     |
 | `workflows/automerge.yaml.example`   | `.github/workflows/automerge.yaml`   | native `gh pr merge --auto`; needs `allow_auto_merge` |
 | `workflows/dockerimage.yaml.example` | `.github/workflows/dockerimage.yaml` | build+push linux/arm64 to GHCR                        |
 | `workflows/cve-scan.yaml.example`    | `.github/workflows/cve-scan.yaml`    | weekly trivy → Security tab                           |
@@ -230,24 +231,20 @@ for the multi-service / polyglot fan-out.
     creating them: `chmod +x install-hooks.sh .githooks/*` **then** `git add`
     (or, if already committed wrong, `git update-index --chmod=+x <file>`).
     Verify with `git ls-files -s .githooks` → mode must read `100755`.
-- **Actions are SHA-pinned.** Every `uses:` across all workflows pins a full
-  commit SHA with a same-line `# vX` comment
-  (`uses: actions/checkout@<sha> # v6`) — tamper-evident, and dependabot still
-  bumps the SHA + rewrites the comment. Exception: rolling selectors like
-  `dtolnay/rust-toolchain@stable` stay on the tag (pinning would freeze them).
-  **You cannot know SHAs offline** — the ones in the starter workflows are
-  illustrative and go stale. Before committing, resolve each action's current
-  release commit and rewrite the SHA + `# vN`:
-  `gh api repos/<owner>/<action>/git/ref/tags/<tag> --jq .object.sha` (or the
-  action's Releases page).
-- **CI (`ci.yaml`):** `frontend` job (`setup-node` with `node-version-file:
-frontend/.node-version` → yarn install --immutable → lint, format,
-  typecheck, build) + `backend` job (`dtolnay/rust-toolchain@stable` with the
-  `clippy, rustfmt` components, `Swatinem/rust-cache@v2`, clippy `-D warnings`,
-  `cargo fmt --all -- --check`, `cargo test`, build --release; one job covers the
-  whole Rust workspace). Add an `integration` job if there's an
-  integration crate (`cargo test -p <app>-integration -- --ignored`). Each non-Rust sidecar gets its own job in its toolchain (e.g. a Python
-  one: `astral-sh/setup-uv` → `uv sync --frozen` → `ruff check src`).
+- **Workflows follow `coding-style:gh-workflows`**: every action pinned to a
+  commit SHA, jobs that run only for the areas a pull request touches, one
+  `CI gate` as the required check, pull requests plus a weekly run rather than
+  push-to-main. **You cannot know SHAs offline**; the ones in the starter
+  workflows go stale, so resolve each before committing:
+  `gh api repos/<owner>/<action>/commits/<tag> --jq .sha`.
+- **CI (`ci.yaml`, from `gh-workflows`' template):** a `frontend` job
+  (`setup-node` with `node-version-file: frontend/.node-version` → yarn install
+  --immutable → lint, format, typecheck, test, build) and a `rust` job for the
+  whole workspace (clippy `-D warnings`, `cargo fmt --all -- --check`, `cargo
+test --workspace`). Add an `integration` job if there's an integration crate
+  (`cargo test -p <app>-integration -- --ignored`). Each non-Rust sidecar gets its
+  own job, filter and gate entry in its toolchain (e.g. a Python one:
+  `astral-sh/setup-uv` → `uv sync --frozen` → `ruff check src`).
 - **`dockerimage.yaml`:** `dorny/paths-filter` gate → QEMU + buildx → ghcr login
   → `docker/metadata-action` (tags: `type=ref,event=branch` for `:main`, semver
   on `v*`, `latest` only on version tags) → `build-push-action`
@@ -327,13 +324,10 @@ _integration_ (real backend, no frontend) — name the crate `integration`, not 
 - **Single-app repo** = the same, minus the `apps/*` nesting: tests next to the
   code, `integration/` + `e2e/` at the repo root.
 
-**CI mapping.** Path-filter the jobs so each tier runs only when its area changed
-(a Rust-only PR skips the SPA + Playwright checks, and vice-versa): a `changes`
-job (`dorny/paths-filter`) gating `frontend` / `backend` / `integration` /
-`browser-e2e`. Filtered jobs **skip** (they don't hang), so require a single
-always-run **`ci-gate`** aggregator in branch protection — never the filtered jobs
-by name (a _skipped required_ check strands the PR at "waiting for status"
-forever). → App-level tooling.
+**CI mapping.** Each tier is a job that runs only when its area changed (a
+Rust-only PR skips the SPA + Playwright checks, and vice-versa): `frontend` /
+`rust` / `integration` / `browser-e2e`, behind the one required `CI gate`. →
+`coding-style:gh-workflows`.
 
 **How much.** Test each behaviour at the lowest tier that catches it; don't
 re-assert the same logic at three tiers. Bulk = unit; a handful of integration for

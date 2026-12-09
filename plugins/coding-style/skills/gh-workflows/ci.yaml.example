@@ -1,0 +1,243 @@
+# The family's CI for a frontend/ + Rust workspace repo; see SKILL.md for why each part is so.
+# Fan out by adding a filter + job per area (an integration crate, a Python sidecar, a package),
+# and the job to ci-gate's `needs`.
+#
+# PINS were current in December 2026 (copied from umpio's green CI). Before committing, re-resolve
+# each: gh api repos/<owner>/<action>/commits/<tag> --jq .sha
+#
+# Release check + Ship are for a repo that releases from a pull request (`just release X.Y.Z`);
+# without one, delete both and `release` from ci-gate's needs.
+name: CI
+
+# main changes only through pull requests, and a pull request's run checks the areas it touches.
+# The weekly run checks everything on main, keeps the caches every pull request reads from main
+# alive, and catches toolchain drift.
+on:
+  pull_request:
+    branches: [main]
+    # ready_for_review: a draft marked ready ships.
+    types: [opened, synchronize, reopened, ready_for_review]
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request supersedes a run still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Which areas a pull request touches; each job below runs only for its own. Docs (README,
+  # docs/, other markdown) and LICENSE run nothing but ci-gate. A scheduled or manual run runs
+  # every job.
+  #
+  # Frontend and Rust also skip when they already passed on these very inputs: each saves a
+  # marker keyed by a hash of the files its filter names, and a later push to the pull request
+  # that leaves them as they were finds it. The weekly run ignores markers.
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      frontend: >-
+        ${{ github.event_name != 'pull_request'
+        || (steps.filter.outputs.frontend == 'true' && steps.frontend.outputs.cache-hit != 'true') }}
+      rust: >-
+        ${{ github.event_name != 'pull_request'
+        || (steps.filter.outputs.rust == 'true' && steps.rust.outputs.cache-hit != 'true') }}
+      frontend-key: ${{ steps.keys.outputs.frontend }}
+      rust-key: ${{ steps.keys.outputs.rust }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        if: github.event_name == 'pull_request'
+        with:
+          filters: |
+            workflow: &workflow
+              - .github/workflows/ci.yaml
+            frontend:
+              - *workflow
+              - frontend/**
+            rust:
+              - *workflow
+              - Cargo.toml
+              - Cargo.lock
+              - backend/**
+              - shared/**
+      # The same files as the filters above, hashed: a job's marker key.
+      - id: keys
+        if: github.event_name == 'pull_request'
+        run: |
+          {
+            echo "frontend=passed-frontend-$FRONTEND"
+            echo "rust=passed-rust-$RUST"
+          } >>"$GITHUB_OUTPUT"
+        env:
+          FRONTEND: ${{ hashFiles('.github/workflows/ci.yaml', 'frontend/**') }}
+          RUST: >-
+            ${{ hashFiles('.github/workflows/ci.yaml', 'Cargo.toml', 'Cargo.lock', 'backend/**',
+            'shared/**') }}
+      - id: frontend
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .passed
+          key: ${{ steps.keys.outputs.frontend }}
+          lookup-only: true
+      - id: rust
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .passed
+          key: ${{ steps.keys.outputs.rust }}
+          lookup-only: true
+
+  frontend:
+    name: Frontend
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: frontend/.node-version
+      # Yarn is vendored (.yarn/releases/*.cjs) and run through node: no corepack.
+      - name: Frontend checks
+        working-directory: frontend
+        run: |
+          yarn() { node .yarn/releases/yarn-*.cjs "$@"; }
+          yarn install --immutable
+          yarn lint
+          yarn format
+          yarn typecheck
+          yarn test
+          yarn build
+      - name: Remember the pass
+        if: github.event_name == 'pull_request'
+        run: mkdir -p .passed && echo ok >.passed/ok
+      - if: github.event_name == 'pull_request'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .passed
+          key: ${{ needs.changes.outputs.frontend-key }}
+
+  # The whole workspace in one job.
+  rust:
+    name: Rust
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Pinned like every action; `toolchain: stable` is what rolls.
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - name: Remember the pass
+        if: github.event_name == 'pull_request'
+        run: mkdir -p .passed && echo ok >.passed/ok
+      - if: github.event_name == 'pull_request'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .passed
+          key: ${{ needs.changes.outputs.rust-key }}
+
+  # A branch named for a version is a release: what its tag's release reads agrees with it.
+  release:
+    name: Release check
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: check
+        name: Version, changelog and tag agree
+        env:
+          BRANCH: ${{ github.head_ref }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+        # Compare the version against every place it lives (a workspace version, package.json).
+        run: |
+          version=$(printf '%s' "$BRANCH" |
+            sed -nE 's#^(release/)?([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?)$#\2#p')
+          if [ -z "$version" ]; then echo "not a release branch"; exit 0; fi
+          if [ "$DRAFT" = true ]; then echo "::notice::a draft: checked when ready"; exit 0; fi
+          crate=$(awk -F'"' '/^\[workspace\.package\]/{w = 1} w && /^version *=/{print $2; exit}' Cargo.toml)
+          test "$version" = "$crate" || { echo "branch $version != Cargo.toml $crate"; exit 1; }
+          base="${version%%-*}"
+          awk -v v="[$base]" '$1 == "##" && $2 == v && $3 == "-" && $4 ~ /^[0-9-]+$/ {f = 1}
+            END {exit !f}' CHANGELOG.md ||
+            { echo "CHANGELOG.md has no '## [$base] - YYYY-MM-DD'"; exit 1; }
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
+            echo "v$version is tagged already"; exit 1
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+
+  # The one check to require on main: skipped jobs never report, and a skipped required check
+  # would hold a pull request forever.
+  ci-gate:
+    name: CI gate
+    if: always()
+    needs: [changes, frontend, rust, release]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job that ran passed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - run: echo "every job that ran passed"
+
+  # A release pull request, ready and green, from this repository: squash-merged at the commit CI
+  # checked, tagged, and released. A draft waits; a fork never ships.
+  ship:
+    name: Ship
+    needs: [release, ci-gate]
+    # A job skipped upstream leaves the implicit success() false, so the gate's result decides.
+    if: >-
+      !cancelled()
+      && needs.release.outputs.version != ''
+      && needs.ci-gate.result == 'success'
+      && !github.event.pull_request.draft
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+      TAG: v${{ needs.release.outputs.version }}
+    steps:
+      # A pull request made a draft since this run began is held, not shipped.
+      - name: Merge
+        id: merge
+        run: |
+          if [ "$(gh pr view "$PR" --json isDraft --jq .isDraft)" = true ]; then
+            echo "::notice::a draft now: not shipped"; exit 0
+          fi
+          gh pr merge "$PR" --squash --match-head-commit "$SHA"
+          echo "merged=true" >>"$GITHUB_OUTPUT"
+      - name: Tag
+        if: steps.merge.outputs.merged == 'true'
+        run: |
+          merged=$(gh pr view "$PR" --json mergeCommit --jq .mergeCommit.oid)
+          gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$merged"
+      # What this token merges and tags starts no workflow: each one the release needs is started
+      # here, and has a workflow_dispatch trigger for it.
+      - name: Release
+        if: steps.merge.outputs.merged == 'true'
+        run: gh workflow run release.yaml --ref "$TAG"

@@ -34,6 +34,11 @@ user-invocable: true
 4. `npm view @scope/pkg version` shows it in about a minute.
 5. Consumers move to the new range (below).
 
+A repo whose CI has a **Ship** job (nib, umpio) releases from a pull request
+instead: `just release X.Y.Z` bumps and dates on a `release/X.Y.Z` branch and
+opens the pull request, and once it's ready and green Ship merges it, tags the
+merge and dispatches `release.yaml` (→ [[gh-workflows]]).
+
 ## The publish smoke
 
 `yarn smoke` checks what a consumer gets, not what the repo has: pack the
@@ -51,9 +56,12 @@ locally instead; the smoke is what finds it.
 
 ## release.yaml
 
-On a `v*` tag, with `permissions: { contents: read, id-token: write }`:
+On a `v*` tag, and on `workflow_dispatch` (a tag made with a workflow's own
+token starts no workflow, so Ship dispatches it), with
+`permissions: { contents: read, id-token: write }`:
 
-- checkout with `fetch-depth: 0`; check the tag is on main
+- checkout with `fetch-depth: 0`; check it runs on a `v*` tag (a dispatch can
+  name any ref), that the tag is on main
   (`git merge-base --is-ancestor "$GITHUB_SHA" origin/main`) and equals
   `v` + `package.json`'s version;
 - `install --immutable`, `validate`, `smoke`;
@@ -69,12 +77,13 @@ name a trusted publisher: the GitHub repo and the workflow file
 (`release.yaml`), with publishing allowed. A package's first publish is by hand,
 or through an org-level trusted publisher. When it fails:
 
-| error                         | means                                                                                                                      |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `E404` on publish             | no trusted publisher matches this repo + workflow                                                                          |
-| `E403 OIDC permission denied` | the trusted publisher exists but isn't allowed to publish                                                                  |
-| `ENEEDAUTH` on publish        | the OIDC exchange failed and no token was there to fall back on; recreate the trusted publisher, even one that looks right |
-| provenance rejected           | `--provenance` from a private repo; drop it while the repo is private                                                      |
+| error                         | means                                                                                                                                                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `E404` on publish             | no trusted publisher matches this repo + workflow                                                                                                                                                                  |
+| `E403 OIDC permission denied` | the trusted publisher exists but isn't allowed to publish                                                                                                                                                          |
+| `ENEEDAUTH` on publish        | the OIDC exchange failed and no token was there to fall back on: this package has no trusted publisher (each package needs its own, platform packages included), or it needs recreating even though it looks right |
+| `E409` previously staged      | npm is still validating that version (a new native binary can take minutes); wait, don't publish it again                                                                                                          |
+| provenance rejected           | `--provenance` from a private repo; drop it while the repo is private                                                                                                                                              |
 
 `--provenance` is for public repos only (glowbox, dab); korpi is private and
 publishes without it.

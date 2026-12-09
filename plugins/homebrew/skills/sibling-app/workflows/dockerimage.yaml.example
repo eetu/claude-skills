@@ -3,8 +3,8 @@
 # each leg on its own paths via dorny/paths-filter, building with
 # `target: ${{ matrix.service }}` (one image per service).
 #
-# SHA pins are illustrative; re-resolve before committing (see ci.yaml.example
-# header).
+# SHA pins go stale; re-resolve before committing:
+#   gh api repos/<owner>/<action>/commits/<tag> --jq .sha  (coding-style:gh-workflows)
 name: Create and publish Docker image
 
 on:
