@@ -4,9 +4,11 @@ description: Language-agnostic rule for every project — a comment, doc line, c
 user-invocable: true
 ---
 
-> **Two axes, one habit.** This skill is about whether a line _earns its place_.
+> **Three axes.** This skill is about whether a line _earns its place_.
 > [[no-iteration-narration]] is about whether it describes the _final model_ or
-> the path taken. A line can pass one and fail the other; check both.
+> the path taken. A line can pass one and fail the other; check each. A page of
+> documentation whose every line informs and that is still too long is
+> [[tight-docs]]'s.
 
 # brevity
 

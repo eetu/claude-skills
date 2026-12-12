@@ -16,6 +16,7 @@ plugins/
       lint-format/                   formatter + linter everywhere, zero warnings
       brevity/                       a line must inform or go
       no-iteration-narration/        comments describe the final model
+      tight-docs/                    documentation sized to its reader
       ts-style/                      TS/JS house style (Biome)
       svelte/                        Svelte + SvelteKit style
       npm-release/                   versioning and publishing npm libraries
