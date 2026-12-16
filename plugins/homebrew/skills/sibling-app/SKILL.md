@@ -201,18 +201,18 @@ templates in, substitute `<name>`/`<NAME>` (see "Per-app substitutions"), and
 re-resolve action SHAs. They're single-service shapes; each carries inline notes
 for the multi-service / polyglot fan-out.
 
-| File                                 | Lands at                             | Notes                                                 |
-| ------------------------------------ | ------------------------------------ | ----------------------------------------------------- |
-| `justfile.example`                   | `justfile`                           | task runner; `dev` recipe has the child-tree teardown |
-| `install-hooks.sh.example`           | `install-hooks.sh`                   | **mode 755**                                          |
-| `pre-commit.example`                 | `.githooks/pre-commit`               | **mode 755**; staged-path branching                   |
-| `Dockerfile.example`                 | `Dockerfile`                         | vendored-yarn → xx cross-compile → scratch            |
-| `dependabot.yaml.example`            | `.github/dependabot.yml`             | npm `/frontend` + cargo `/` + docker + actions        |
-| `SECURITY.md.example`                | `SECURITY.md`                        | threat-model skeleton                                 |
-| `ci.yaml.example` in `gh-workflows`  | `.github/workflows/ci.yaml`          | → `coding-style:gh-workflows`; resolve SHAs first     |
-| `workflows/automerge.yaml.example`   | `.github/workflows/automerge.yaml`   | native `gh pr merge --auto`; needs `allow_auto_merge` |
-| `workflows/dockerimage.yaml.example` | `.github/workflows/dockerimage.yaml` | build+push linux/arm64 to GHCR                        |
-| `workflows/cve-scan.yaml.example`    | `.github/workflows/cve-scan.yaml`    | weekly trivy → Security tab                           |
+| File                                      | Lands at                             | Notes                                                 |
+| ----------------------------------------- | ------------------------------------ | ----------------------------------------------------- |
+| `justfile.example`                        | `justfile`                           | task runner; `dev` recipe has the child-tree teardown |
+| `install-hooks.sh.example`                | `install-hooks.sh`                   | **mode 755**                                          |
+| `pre-commit.example`                      | `.githooks/pre-commit`               | **mode 755**; staged-path branching                   |
+| `Dockerfile.example`                      | `Dockerfile`                         | vendored-yarn → xx cross-compile → scratch            |
+| `dependabot.yaml.example` in `dependabot` | `.github/dependabot.yaml`            | → `coding-style:dependabot`                           |
+| `SECURITY.md.example`                     | `SECURITY.md`                        | threat-model skeleton                                 |
+| `ci.yaml.example` in `gh-workflows`       | `.github/workflows/ci.yaml`          | → `coding-style:gh-workflows`; resolve SHAs first     |
+| `automerge.yaml.example` in `dependabot`  | `.github/workflows/automerge.yaml`   | → `coding-style:dependabot`; needs `allow_auto_merge` |
+| `workflows/dockerimage.yaml.example`      | `.github/workflows/dockerimage.yaml` | build+push linux/arm64 to GHCR                        |
+| `workflows/cve-scan.yaml.example`         | `.github/workflows/cve-scan.yaml`    | weekly trivy → Security tab                           |
 
 ## App-level tooling (owned here)
 
@@ -252,36 +252,12 @@ test --workspace`). Add an `integration` job if there's an integration crate
   `actions/delete-package-versions` prune untagged (keep 5). **One image per
   service** — repeat the build-push per service (build each service's image),
   each its own target stage + ghcr repo + paths-filter gate.
-- **`automerge.yaml`:** gates `github.actor == 'dependabot[bot]'` and turns on
-  **GitHub's native auto-merge** — `gh pr merge --auto --squash` on the plain
-  `GITHUB_TOKEN` (`contents: write` + `pull-requests: write` — no extra read scopes
-  needed). **Enable it on the repo as well**, or `--auto` is rejected:
-  `gh api --method PATCH repos/<owner>/<repo> -F allow_auto_merge=true` — off by
-  default, and the rejection reads like a workflow bug rather than a missing
-  setting. Native auto-merge waits only on **required** checks, which is precisely
-  what makes it right here: `main` is gated on one `ci-gate` job ("no required job
-  failed") while CI skips the other side by path filter, so a typical dependabot PR
-  leaves jobs SKIPPED. Anything that waits on _all_ checks waits forever on a skip
-  — the retired house action (`eetu/action-automerge`, now archived and read-only)
-  counted SKIPPED as pending, polled until its own timeout, and left every
-  dependabot PR red and unmergeable on otherwise-green CI. Don't reintroduce it.
-  **Skip github-actions bumps:** add
-  `&& !startsWith(github.head_ref, 'dependabot/github_actions')` to the job `if`.
-  Those PRs edit `.github/workflows/*`, which `GITHUB_TOKEN` cannot merge (no
-  `workflows` permission scope exists) — the run would fail with a red X. Merge
-  them by hand (you want to eyeball CI changes anyway); a long-lived PAT/App token
-  just for action bumps is too much attack surface to justify. The skip makes the
-  job _skipped_, not failed. **`cve-scan.yaml`:** weekly
-  trivy, SARIF → Security tab, report-only; matrix over every service image
-  (per-image SARIF category).
-- **`dependabot.yaml`:** npm(`/frontend`) + cargo(`/`) + docker + github-actions,
-  **plus one ecosystem per non-Rust sidecar** (e.g. pip/uv at `/shim`, `/backend`);
-  group react/tanstack/axum/tokio; `@biomejs/biome` stays out of the minor/patch
-  group, since a bump can reformat code. **Cooldown rule:** code
-  ecosystems (npm/cargo/pip/uv) get the full set — `default-days: 7`,
-  `semver-major-days: 14`, `semver-minor-days: 7`, `semver-patch-days: 5`;
-  **docker + github-actions take `default-days` only** — the `semver-*` keys
-  silently break parsing for those two ecosystems.
+- **`dependabot.yaml` and `automerge.yaml`** follow `coding-style:dependabot`, which
+  has both templates, the groups, the cooldown and the repository settings they need.
+  An app has npm at `/frontend`, cargo at `/`, docker and github-actions, plus one
+  entry per non-Rust sidecar (e.g. uv at `/shim`).
+- **`cve-scan.yaml`:** weekly trivy, SARIF → Security tab, report-only; matrix over
+  every service image (per-image SARIF category).
 - **Dockerfile:** multi-stage, `tonistiigi/xx` cross-compile → `scratch`. Stages:
   `frontend-build` (`node:<v>-alpine`, `<v>` matching `frontend/.node-version`) — COPY the manifest + `yarn.lock` +
   `.yarnrc.yml` + `.yarn/releases`, then `RUN node .yarn/releases/yarn-*.cjs

@@ -22,6 +22,7 @@ plugins/
       svelte/                        Svelte + SvelteKit style
       npm-release/                   versioning and publishing npm libraries
       gh-workflows/                  GitHub Actions: changed areas only, one gate, Ship
+      dependabot/                    grouped updates, a cooldown, automerge, stuck PRs
       fish/                          the default shell, and bash -c one-liners
   homebrew/                          self-hosted homebrew web apps
     skills/
