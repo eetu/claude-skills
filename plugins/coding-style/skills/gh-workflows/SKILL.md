@@ -4,9 +4,8 @@ description: How eetu's repos run GitHub Actions — a ci.yaml that checks only 
 user-invocable: true
 ---
 
-> **Priors, not rails.** Distilled from `../umpio`'s `ci.yaml` (where most of
-> this was found the slow way) and `../nib`'s. A repo's own CLAUDE.md wins on its
-> specifics; deviate on purpose and say so there.
+> **Priors, not rails.** A repo's own CLAUDE.md wins on its specifics; deviate on
+> purpose and say so there.
 
 # gh-workflows
 
