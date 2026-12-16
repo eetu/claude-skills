@@ -46,6 +46,25 @@ unless you allow writes" belongs in the overview, and the eight flags that widen
 it belong in the reference. **Elsewhere** is often beside rather than below, so
 a fact on the install page about the threat model belongs on the security page.
 
+## The live demo link
+
+A project that runs in the browser and is deployed somewhere public links to it
+right under the README's title, with nothing else on the line:
+
+```md
+# dab
+
+**▶ [Live demo](https://eetu.github.io/dab/)**
+```
+
+The tagline, badges, screenshots and other ways to try it come after the link.
+What the demo can and can't do belongs further down the page. The same URL goes
+in the repository's website field (`gh repo edit --homepage <url>`) and under the
+title of the npm package's README, if the demo shows that package.
+
+A GitHub Pages site is not always a demo. An iOS app's support page, for example,
+doesn't get this link.
+
 ## What moves out
 
 - **Complete lists.** An overview names the category and at most the two
