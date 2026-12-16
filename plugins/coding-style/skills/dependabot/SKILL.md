@@ -5,7 +5,7 @@ user-invocable: true
 ---
 
 > **Priors, not rails.** Distilled from `../i-got-your-back` and `../scene`, and
-> from clearing 111 open Dependabot PRs in 19 repos (December 2026). A repo's own
+> from sorting out some 110 stuck dependency PRs in 19 repos (December 2026). A repo's own
 > CLAUDE.md wins on its specifics.
 
 # dependabot
