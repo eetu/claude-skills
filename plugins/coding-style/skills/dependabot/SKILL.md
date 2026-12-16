@@ -4,9 +4,7 @@ description: How eetu's repos keep dependencies current with few pull requests â
 user-invocable: true
 ---
 
-> **Priors, not rails.** Distilled from `../i-got-your-back` and `../scene`, and
-> from sorting out some 110 stuck dependency PRs in 19 repos (December 2026). A repo's own
-> CLAUDE.md wins on its specifics.
+> **Priors, not rails.** A repo's own CLAUDE.md wins on its specifics.
 
 # dependabot
 
