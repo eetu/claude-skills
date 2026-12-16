@@ -15,6 +15,7 @@ plugins/
     skills/
       lint-format/                   formatter + linter everywhere, zero warnings
       brevity/                       a line must inform or go
+      changelog/                     Keep a Changelog, written for users
       no-iteration-narration/        comments describe the final model
       tight-docs/                    documentation sized to its reader
       ts-style/                      TS/JS house style (Biome)
@@ -60,7 +61,7 @@ New domains get their own plugin beside `homebrew/` (e.g. `raspi-iac`,
 claude --plugin-dir ./plugins/homebrew          # load for one session
 # or register the whole marketplace:
 /plugin marketplace add ~/dev/claude-skills     # local path
-/plugin marketplace add eetu/claude-skills      # once pushed to GitHub
+/plugin marketplace add eetu/claude-skills      # from GitHub
 /plugin install homebrew@eetu-skills
 ```
 
