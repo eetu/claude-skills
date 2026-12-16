@@ -1,5 +1,5 @@
-# Lands at .github/dependabot.yml (GitHub accepts .yml or .yaml).
-# Add one ecosystem per non-Rust sidecar (e.g. pip/uv at /<shim>).
+# Lands at .github/dependabot.yaml. Keep the entries and groups the repo needs, and add
+# one entry per sidecar with its own lockfile (e.g. uv at /<shim>, with the npm cooldown).
 version: 2
 updates:
   - package-ecosystem: "npm"
@@ -12,8 +12,8 @@ updates:
       semver-minor-days: 7
       semver-patch-days: 5
     groups:
-      # Group the framework family (svelte/@sveltejs/* here; react/tanstack on a
-      # React app) + vite, plus a catch-all minor/patch group.
+      # Families that fail when only one member moves, majors included. A React app
+      # has react and tanstack in place of svelte.
       svelte:
         patterns:
           - "svelte"
@@ -23,13 +23,22 @@ updates:
         patterns:
           - "vite"
           - "@vitejs/*"
-      # A Biome bump can reformat code; it comes alone, with its fixes.
+      test:
+        patterns:
+          - "vitest"
+          - "@vitest/*"
+          - "playwright"
+          - "@playwright/*"
+      # A formatter bump can reformat code; it comes alone, with its fixes.
+      format:
+        patterns:
+          - "@biomejs/biome"
+          - "prettier"
+          - "prettier-plugin-*"
       minor-and-patch:
         update-types:
           - "minor"
           - "patch"
-        exclude-patterns:
-          - "@biomejs/biome"
 
   - package-ecosystem: "cargo"
     directory: "/"
@@ -59,8 +68,7 @@ updates:
           - "minor"
           - "patch"
 
-  # docker + github-actions only honour `default-days` — the semver-* keys
-  # silently break parsing for these ecosystems, so they're omitted.
+  # docker and github-actions support only `default-days`.
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
@@ -74,3 +82,6 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
