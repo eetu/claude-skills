@@ -1,14 +1,13 @@
 ---
 name: release
-description: Every tag of one of eetu's repos gets a GitHub release, titled with the tag, whose notes are the CHANGELOG.md section for its version and the compare link — never GitHub's generated list of merged pull requests (`--generate-notes`, `generate_release_notes`, release-drafter). One `release-notes.sh` (beside this skill) builds them for an app's release workflow, for an npm library's `github-release` job after the publish, for CI's Release check summary, and for rewriting or backfilling releases. Use when cutting a release, writing or changing a release or publish workflow (npm ones included), when a release lists docs or site pull requests or differs from the changelog, when tags or npm versions have no GitHub release, or after tidying a changelog.
+description: Every tag of one of eetu's repos gets a GitHub release, titled with the tag, whose notes are the CHANGELOG.md section for its version and the compare link — never GitHub's generated list of merged pull requests (`--generate-notes`, `generate_release_notes`, release-drafter). The `eetu/actions/release-notes` action builds them, checks the section exists before a publish, and creates the release; an app's release workflow, an npm library's `github-release` job after the publish, and CI's Release check summary all use it, and its script rewrites or backfills releases already published. Use when cutting a release, writing or changing a release or publish workflow (npm ones included), when a release lists docs or site pull requests or differs from the changelog, when tags or npm versions have no GitHub release, or after tidying a changelog.
 user-invocable: true
 ---
 
-> **Priors, not rails.** Distilled from `../umpio` (`packaging/release-notes.sh`),
-> whose releases listed every merged pull request under the changelog (in v0.9.3,
-> ten of fifteen were docs and site work), and from the npm libraries, which
-> published to npm and left their tags without a release. A repo's own CLAUDE.md
-> wins on its specifics.
+> **Priors, not rails.** Distilled from `../umpio`, whose releases listed every
+> merged pull request under the changelog (in v0.9.3, ten of fifteen were docs
+> and site work), and from the npm libraries, which published to npm and left
+> their tags without a release. A repo's own CLAUDE.md wins on its specifics.
 
 # release
 
@@ -32,37 +31,56 @@ package is [[npm-release]]'s.
 - The section's links are absolute: a release page resolves a relative one
   against nothing.
 
-## One script
+## The action
 
-`release-notes.sh <tag> [changelog]` prints the notes; copy it into the repo
-(`scripts/`, or umpio's `packaging/`). It fails when the changelog has no
-section for the tag. Its callers:
+[`eetu/actions/release-notes`](https://github.com/eetu/actions) (`../actions`)
+holds the only copy of the logic; a repo pins it by commit, version beside it,
+and Dependabot's `github-actions` updates move the pin. It fails when the
+changelog has no section for the tag, outputs `notes-file`, and with
+`create: true` makes the release (a tag that has one is skipped, so a rerun is
+safe). Its uses:
 
-- **An app's release workflow** reads it before building anything, so a missing
-  section stops the release early:
-  `notes=$(scripts/release-notes.sh "$GITHUB_REF_NAME")`, then
-  `gh release create "$GITHUB_REF_NAME" … --notes "$notes"`.
-- **An npm library's release workflow** runs it as a check beside the
-  tag-matches-version step, before anything reaches npm, and creates the release
-  in a `github-release` job after the publish (`needs: publish`). That job holds
-  `contents: write` and nothing else, installs nothing, skips a tag that has a
-  release (a rerun is safe), and pipes the script into
-  `gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file -`,
-  with `--prerelease` for a `-` version. glowbox, korpi, i-got-your-back,
-  biome-config and eslint-config have it.
-- **CI's Release check** writes it to the job summary,
-  `scripts/release-notes.sh "v$version" >>"$GITHUB_STEP_SUMMARY"`, so a release
+- **An npm library** checks before anything reaches npm, a step beside the
+  tag-matches-version one, and releases in a job after the publish that holds
+  `contents: write` and installs nothing:
+
+  ```yaml
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@<sha> # v7.0.1
+      - uses: eetu/actions/release-notes@<sha> # v1.0.0
+        with:
+          create: true
+  ```
+
+  glowbox, korpi, i-got-your-back, biome-config and eslint-config have it.
+
+- **An app whose release carries assets** (umpio, mcp-mesh-bridge) reads the
+  notes before building anything, so a missing section stops the release early,
+  and passes `steps.<id>.outputs.notes-file` to its own
+  `gh release create … --notes-file`.
+- **CI's Release check** writes the file to `$GITHUB_STEP_SUMMARY`, so a release
   pull request shows its exact notes before Ship.
-- **Releases already published** are rewritten from the changelog:
-  `scripts/release-notes.sh vX.Y.Z | gh release edit vX.Y.Z --notes-file -`.
-  After a changelog tidy, or when a repo adopts this, do it for every tag. Save
-  the old bodies first (`gh release view <tag> --json name,body`); outside a
-  checkout, `gh` needs `-R owner/repo`.
 
-## Backfilling
+A change to the action is a pull request to `eetu/actions` with its changelog
+line, then a tag, which releases itself through the action.
 
-- **A tag without a release** gets one, oldest first, with `--latest=false`;
-  then `gh release edit <newest final tag> --latest`.
+## Releases already published
+
+`../actions/release-notes/release-notes.sh <tag> [changelog]` prints the notes
+from a checkout of the repo:
+`release-notes.sh vX.Y.Z | gh release edit vX.Y.Z --notes-file -`. After a
+changelog tidy, or when a repo adopts this, do it for every tag. Save the old
+bodies first (`gh release view <tag> --json name,body`); outside a checkout,
+`gh` needs `-R owner/repo`.
+
+- **A tag without a release** gets one, oldest first, titled with the tag, with
+  `--latest=false` (and `--prerelease` for a `-` version); then
+  `gh release edit <newest final tag> --latest`.
 - **A version on npm without a tag** (published by hand) gets no release. Its
   changelog link names the commit that set the version
   (`git log -S'"version": "X.Y.Z"' -- package.json`), so the links on either side

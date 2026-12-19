@@ -72,7 +72,7 @@ token starts no workflow, so Ship dispatches it), with
   Yarn packs (it resolves `workspace:^` ranges and runs `prepack`); npm publishes
   (it does the OIDC exchange).
 - the GitHub release, in a `github-release` job after the publish, its notes the
-  changelog section; `scripts/release-notes.sh` checks the section exists before
+  changelog section; `eetu/actions/release-notes` checks the section exists before
   the publish (→ [[release]]).
 
 **Trusted publishing** replaces the token. On npmjs.com, each package's settings
