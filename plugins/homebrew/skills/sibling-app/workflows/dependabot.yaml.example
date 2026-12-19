@@ -1,0 +1,24 @@
+# dependabot.yml held to the house cooldowns and groups, and a Dependabot pull
+# request merged once the required checks pass: eetu/actions/dependabot. Resolve
+# the SHA of its latest tag first (coding-style:gh-workflows).
+#
+# REPO SETUP: enable auto-merge on the repository, or `--auto` is rejected with an
+# error that reads like a workflow bug:
+#   gh api --method PATCH repos/<owner>/<repo> -F allow_auto_merge=true
+name: Dependabot
+
+on:
+  pull_request:
+
+jobs:
+  dependabot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: eetu/actions/dependabot@9f10277c5417e4ec6d8d9742cba9854b7714f504 # v1.2.0

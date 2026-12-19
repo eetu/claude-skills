@@ -57,7 +57,7 @@ If invoked with no concrete task, ask what the app does, then walk the scaffold.
   Cargo.toml Cargo.lock Dockerfile .dockerignore .gitignore
   install-hooks.sh  .githooks/pre-commit
   README.md  SECURITY.md  CLAUDE.md     # root CLAUDE.md — repo overview (see below)
-  .github/{workflows/{ci,dockerimage,automerge,cve-scan}.yaml, dependabot.yaml}
+  .github/{workflows/{ci,dockerimage,dependabot,cve-scan}.yaml, dependabot.yaml}
   .claude/skills/<name>-design/     # thin per-app design skill (see halo-design)
   backend/   # see rust-axum — carries its own CLAUDE.md
   frontend/  # see spa-frontend — has .node-version + vendored .yarn/releases + CLAUDE.md
@@ -210,7 +210,7 @@ for the multi-service / polyglot fan-out.
 | `dependabot.yaml.example`            | `.github/dependabot.yml`             | npm `/frontend` + cargo `/` + docker + actions        |
 | `SECURITY.md.example`                | `SECURITY.md`                        | threat-model skeleton                                 |
 | `ci.yaml.example` in `gh-workflows`  | `.github/workflows/ci.yaml`          | → `coding-style:gh-workflows`; resolve SHAs first     |
-| `workflows/automerge.yaml.example`   | `.github/workflows/automerge.yaml`   | native `gh pr merge --auto`; needs `allow_auto_merge` |
+| `workflows/dependabot.yaml.example`  | `.github/workflows/dependabot.yaml`  | config check + auto-merge; needs `allow_auto_merge`   |
 | `workflows/dockerimage.yaml.example` | `.github/workflows/dockerimage.yaml` | build+push linux/arm64 to GHCR                        |
 | `workflows/cve-scan.yaml.example`    | `.github/workflows/cve-scan.yaml`    | weekly trivy → Security tab                           |
 
@@ -252,26 +252,21 @@ test --workspace`). Add an `integration` job if there's an integration crate
   `actions/delete-package-versions` prune untagged (keep 5). **One image per
   service** — repeat the build-push per service (build each service's image),
   each its own target stage + ghcr repo + paths-filter gate.
-- **`automerge.yaml`:** gates `github.actor == 'dependabot[bot]'` and turns on
-  **GitHub's native auto-merge** — `gh pr merge --auto --squash` on the plain
-  `GITHUB_TOKEN` (`contents: write` + `pull-requests: write` — no extra read scopes
-  needed). **Enable it on the repo as well**, or `--auto` is rejected:
+- **`workflows/dependabot.yaml`:** the shared `eetu/actions/dependabot` action,
+  on every pull request. It fails when `dependabot.yml` falls short of the
+  cooldown and group rules below, and on a Dependabot PR turns on **GitHub's
+  native auto-merge** (`gh pr merge --auto --squash` on the plain `GITHUB_TOKEN`).
+  **Enable it on the repo as well**, or `--auto` is rejected:
   `gh api --method PATCH repos/<owner>/<repo> -F allow_auto_merge=true` — off by
   default, and the rejection reads like a workflow bug rather than a missing
-  setting. Native auto-merge waits only on **required** checks, which is precisely
-  what makes it right here: `main` is gated on one `ci-gate` job ("no required job
-  failed") while CI skips the other side by path filter, so a typical dependabot PR
-  leaves jobs SKIPPED. Anything that waits on _all_ checks waits forever on a skip
-  — the retired house action (`eetu/action-automerge`, now archived and read-only)
-  counted SKIPPED as pending, polled until its own timeout, and left every
-  dependabot PR red and unmergeable on otherwise-green CI. Don't reintroduce it.
-  **Skip github-actions bumps:** add
-  `&& !startsWith(github.head_ref, 'dependabot/github_actions')` to the job `if`.
-  Those PRs edit `.github/workflows/*`, which `GITHUB_TOKEN` cannot merge (no
-  `workflows` permission scope exists) — the run would fail with a red X. Merge
-  them by hand (you want to eyeball CI changes anyway); a long-lived PAT/App token
-  just for action bumps is too much attack surface to justify. The skip makes the
-  job _skipped_, not failed. **`cve-scan.yaml`:** weekly
+  setting. Native auto-merge waits only on **required** checks, which is what
+  makes it right here: `main` is gated on one `CI gate` job while CI skips the
+  other side by path filter, so a typical dependabot PR leaves jobs SKIPPED, and
+  anything that waits on _all_ checks waits forever on a skip (the archived
+  `eetu/action-automerge` did; don't reintroduce it). **github-actions bumps are
+  left to merge by hand:** they edit `.github/workflows/*`, which `GITHUB_TOKEN`
+  cannot merge, and a long-lived PAT/App token just for action bumps is too much
+  attack surface. **`cve-scan.yaml`:** weekly
   trivy, SARIF → Security tab, report-only; matrix over every service image
   (per-image SARIF category).
 - **`dependabot.yaml`:** npm(`/frontend`) + cargo(`/`) + docker + github-actions,
@@ -281,7 +276,11 @@ test --workspace`). Add an `integration` job if there's an integration crate
   ecosystems (npm/cargo/pip/uv) get the full set — `default-days: 7`,
   `semver-major-days: 14`, `semver-minor-days: 7`, `semver-patch-days: 5`;
   **docker + github-actions take `default-days` only** — the `semver-*` keys
-  silently break parsing for those two ecosystems.
+  silently break parsing for those two ecosystems. Code ecosystems also need a
+  group. The workflow above checks all of this (`dependabot/check.sh` in
+  `eetu/actions` runs it locally, with yq 4). A repo on Renovate instead extends
+  `github>eetu/actions//renovate/default#<tag>`: the same release ages, minor and
+  patch grouped.
 - **Dockerfile:** multi-stage, `tonistiigi/xx` cross-compile → `scratch`. Stages:
   `frontend-build` (`node:<v>-alpine`, `<v>` matching `frontend/.node-version`) — COPY the manifest + `yarn.lock` +
   `.yarnrc.yml` + `.yarn/releases`, then `RUN node .yarn/releases/yarn-*.cjs
