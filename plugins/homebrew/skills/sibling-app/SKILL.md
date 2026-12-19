@@ -255,7 +255,7 @@ test --workspace`). Add an `integration` job if there's an integration crate
 - **`workflows/dependabot.yaml`:** the shared `eetu/actions/dependabot` action,
   on every pull request. It fails when `dependabot.yml` falls short of the
   cooldown and group rules below, and on a Dependabot PR turns on **GitHub's
-  native auto-merge** (`gh pr merge --auto --squash` on the plain `GITHUB_TOKEN`).
+  native auto-merge** (`gh pr merge --auto --squash`).
   **Enable it on the repo as well**, or `--auto` is rejected:
   `gh api --method PATCH repos/<owner>/<repo> -F allow_auto_merge=true` — off by
   default, and the rejection reads like a workflow bug rather than a missing
@@ -263,10 +263,15 @@ test --workspace`). Add an `integration` job if there's an integration crate
   makes it right here: `main` is gated on one `CI gate` job while CI skips the
   other side by path filter, so a typical dependabot PR leaves jobs SKIPPED, and
   anything that waits on _all_ checks waits forever on a skip (the archived
-  `eetu/action-automerge` did; don't reintroduce it). **github-actions bumps are
-  left to merge by hand:** they edit `.github/workflows/*`, which `GITHUB_TOKEN`
-  cannot merge, and a long-lived PAT/App token just for action bumps is too much
-  attack surface. **`cve-scan.yaml`:** weekly
+  `eetu/action-automerge` did; don't reintroduce it). **github-actions bumps
+  merge through the `eetu-automerge` GitHub App:** they edit
+  `.github/workflows/*`, which `GITHUB_TOKEN` cannot merge, so the action mints a
+  token from the App (Contents, Pull requests and Workflows read and write) when
+  given `app-client-id` and `app-private-key`. For a new repo: add it to the App's
+  installation, and set `AUTOMERGE_APP_CLIENT_ID` and `AUTOMERGE_APP_PRIVATE_KEY`
+  as **Dependabot** secrets (`gh secret set --app dependabot`), since a workflow
+  Dependabot starts reads no other secrets. Without them the action falls back to
+  `GITHUB_TOKEN` and those bumps wait for a person. **`cve-scan.yaml`:** weekly
   trivy, SARIF → Security tab, report-only; matrix over every service image
   (per-image SARIF category).
 - **`dependabot.yaml`:** npm(`/frontend`) + cargo(`/`) + docker + github-actions,
