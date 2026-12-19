@@ -67,6 +67,13 @@ to be so. Code comments, docs and commit messages hold those.
 
 ## An entry
 
+- **Lead with the thing**: a command or setting (`acme feed add`, `--for`), or
+  the feature's name in bold when no one command is it: "**Company proxy:** envs
+  reach the internet through the company's HTTP proxy." Fixed leads with the
+  symptom. An entry opening on a condition ("Where only the proxy leads out,
+  envs go through it") makes the reader hunt for the subject.
+- Plain release-note voice: neutral sentences, no house idiom. The section is
+  pasted onto the release page as it is ([[release]]).
 - One line where it fits, two at most; three only for a breaking change and its
   way over.
 - The final behaviour. Changed says old → new; Fixed names the symptom a user

@@ -21,6 +21,7 @@ plugins/
       ts-style/                      TS/JS house style (Biome)
       svelte/                        Svelte + SvelteKit style
       npm-release/                   versioning and publishing npm libraries
+      release/                       a GitHub release: the changelog section, no PR list
       gh-workflows/                  GitHub Actions: changed areas only, one gate, Ship
       fish/                          the default shell, and bash -c one-liners
   homebrew/                          self-hosted homebrew web apps
