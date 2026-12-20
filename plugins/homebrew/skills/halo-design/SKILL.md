@@ -42,8 +42,9 @@ artifacts _or_ production code as appropriate.
   (section labels, nav, counters; 400–600).
 - **Color.** Monochrome greys + **one** saturated accent: warm orange
   `#f78f08`. The accent means "alive" — active state, lit, warm trend, focus.
-  Everything else is grey. Optional domain hues (warm/cool/etc) only when data
-  demands them.
+  As text or an icon it is `--halo-accent-ink`, the same hue dark enough to
+  read on white. State has four functional colors, below. Everything else is
+  grey. Optional domain hues (warm/cool/etc) only when data demands them.
 - **Geometry.** `--halo-radius: 6px`. Cards: 6px radius + soft shadow in light;
   **shadow off in dark** (cards read via bg-vs-body contrast there). Card
   elevation is the shadow — **never a border on the card edge** (a border muddies
@@ -58,6 +59,34 @@ artifacts _or_ production code as appropriate.
   stroke. (Was Material Icons Outlined; migrate on next touch.)
 - **Motion.** Calm, with small wow moments: 150ms reveals, gentle pulses,
   counters that ease to new values. Restraint over flourish.
+
+### State colors
+
+Four colors say how something stands, each with a `-soft` tint for a pill, a
+chip or a block:
+
+| Token            | Light     | Dark      | For                                       |
+| ---------------- | --------- | --------- | ----------------------------------------- |
+| `--halo-danger`  | `#c21634` | `#fd8586` | failed, refused, denied; destructive acts |
+| `--halo-warning` | `#666904` | `#b2b73e` | needs a look: risky, incomplete, missing  |
+| `--halo-success` | `#197343` | `#68bb87` | worked, passed, allowed                   |
+| `--halo-info`    | `#0a6d8a` | `#5db5d6` | worth knowing, nothing to do              |
+
+- **State only.** Selected, active and "on" stay the accent, and a state never
+  takes the accent: an app reads at a glance only when each color means one
+  thing.
+- **Readable as text.** Each is 4.5:1 or more on every surface, and on its own
+  tint over any surface (`--halo-body` included), in both themes, so a state
+  can be a word, not only a dot.
+- **Color what to notice.** Success is news: a check that passed, an action
+  that worked. A row that merely works stays plain, so the failures in a long
+  list stand out.
+- **Where they come from.** Wada plates that pair each hue with the accent
+  (`design:color-combinations`), fitted in OKLCH lightness to the contrast
+  above. Warning leans yellow-green so it never reads as the accent. A new state
+  color comes the same way.
+- `--halo-error`, `--halo-connected` and `--halo-disconnected` remain as aliases
+  of danger and success, for apps that use them.
 
 ## Wordmark
 
