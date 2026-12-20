@@ -38,6 +38,9 @@ plugins/
   creative-coding/                   generative canvas effects
     skills/
       ascii-artist/                  animated ASCII on a canvas
+  design/                            visual and color design, any stack
+    skills/
+      color-combinations/            Sanzo Wada & Japanese palettes, WCAG, export
   game-maker/                        building blocks for pixel-art games
     skills/
       dab-sprites/                   hand-drawn art in dab, the core tool

@@ -28,6 +28,11 @@
       "description": "Generative / canvas visual effects independent of any app stack: ascii-artist (animated ASCII art — masks, density ramps, particle systems, fbm-noise fields, pseudo-3D, performance rules, single-file delivery)."
     },
     {
+      "name": "design",
+      "source": "./plugins/design",
+      "description": "Visual and color design skills independent of any app stack: color-combinations (curated palettes from Sanzo Wada's 1933 Dictionary of Color Combinations and traditional Japanese colorways — offline search, WCAG contrast analysis, semantic role mapping, and CSS/Tailwind/canvas/packed-RGBA export)."
+    },
+    {
       "name": "game-maker",
       "source": "./plugins/game-maker",
       "description": "Building blocks for small 2.5D pixel-art games, grown as games need them, most of them used through @anarkisti/korpi: dab-sprites (hand-drawn art in dab, the core tool), world-clock, posed-pixels, wind-and-springs, procedural-plants, pixel-brushes, sky-and-weather, depth-and-lod, breaking-structures (masonry that wears, breaks, falls and piles), and game-workbench (the dev loop)."
