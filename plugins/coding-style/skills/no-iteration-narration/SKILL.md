@@ -57,6 +57,9 @@ is concerned. It was a random draft choice; fixing it erased it.
 - **Test names / test comments** — name the behaviour guaranteed, not the
   incident ("the seam stays out of a severed feature", not "regression: the
   colon bug from Tuesday"). Exception below for released regressions.
+- **Skills and instruction files** — the rule and its reason, not where it was
+  learned ("distilled from `../app`", "found the hard way"). Name another repo
+  only when the reader needs its files, and mark it "if cloned".
 
 ## The narrow exception
 
