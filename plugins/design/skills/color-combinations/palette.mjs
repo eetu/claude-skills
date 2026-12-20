@@ -252,14 +252,20 @@ function rgbToOklab([r, g, b]) {
   ];
 }
 
-function oklabToRgb([L, a, b]) {
+// Linear sRGB, unclamped: a channel outside 0..1 is out of gamut.
+function oklabToLinear([L, a, b]) {
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
   const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  const lr = +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
-  const lg = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
-  const lb = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s;
-  return [linearToSrgb(lr), linearToSrgb(lg), linearToSrgb(lb)];
+  return [
+    +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+}
+
+function oklabToRgb(lab) {
+  return oklabToLinear(lab).map(linearToSrgb);
 }
 
 function rgbToOklch(rgb) {
@@ -272,6 +278,18 @@ function rgbToOklch(rgb) {
 function oklchToHex(L, C, H) {
   const rad = (H * Math.PI) / 180;
   return rgbToHex(oklabToRgb([L, C * Math.cos(rad), C * Math.sin(rad)]));
+}
+
+// Lowers chroma until the color fits sRGB: clipping its channels instead
+// would shift the hue.
+function oklchToHexInGamut(L, C, H) {
+  const rad = (H * Math.PI) / 180;
+  for (let c = C; ; c *= 0.95) {
+    const linear = oklabToLinear([L, c * Math.cos(rad), c * Math.sin(rad)]);
+    if (c < 1e-4 || linear.every((v) => v >= -1e-6 && v <= 1 + 1e-6)) {
+      return rgbToHex(linear.map(linearToSrgb));
+    }
+  }
 }
 
 function oklabDistance(rgbA, rgbB) {
@@ -298,13 +316,15 @@ function allPairs(swatches) {
 
 // --- Role assignment for UI tokens ------------------------------------------
 
-// Maps a palette's swatches onto surface, ink, and accents.
-// When the plate already has a WCAG AA pair (>= 4.5:1), the lighter swatch
-// becomes surface (or darker in dark mode) and the darker becomes ink.
-// Otherwise, tinted neutrals are derived at the anchor swatch's OKLCH hue so
-// body copy stays legible while every raw Wada swatch remains intact as an
-// accent or decorative surface.
-function deriveRoles(palette, mode = "light") {
+// WCAG 1.4.11: icons, borders and large text need 3:1 against their surface.
+const ACCENT_MIN = 3;
+
+// Picks a mode's surface and ink. When the plate already has a WCAG AA pair
+// (>= 4.5:1), the lighter swatch becomes surface (or darker in dark mode) and
+// the darker becomes ink. Otherwise, tinted neutrals are derived at the anchor
+// swatch's OKLCH hue so body copy stays legible while every raw Wada swatch
+// remains intact as an accent or decorative surface.
+function deriveGround(palette, mode) {
   const byLum = [...palette.swatches].sort((a, b) => a.luminance - b.luminance);
   const darkest = byLum[0];
   const lightest = byLum[byLum.length - 1];
@@ -410,30 +430,54 @@ function deriveRoles(palette, mode = "light") {
     }
   }
 
-  const usedHex = new Set([surface.hex, ink.hex]);
-  const remaining = palette.swatches.filter((s) => !usedHex.has(s.hex));
+  return { derivedNeutrals, surface, surfaceRaised, ink, inkMuted };
+}
+
+// An accent below ACCENT_MIN on its surface steps away from the surface in
+// OKLCH lightness, keeping its hue, until it reaches ACCENT_MIN. `swatch` is
+// the plate's color it came from.
+function fitAccent(swatch, surfaceRgb, mode) {
+  const step = mode === "dark" ? 0.01 : -0.01;
+  let hex = swatch.hex;
+  let ratio = contrastRatio(swatch.rgb, surfaceRgb);
+  for (
+    let L = swatch.oklch.L + step;
+    ratio < ACCENT_MIN && L > 0 && L < 1;
+    L += step
+  ) {
+    hex = oklchToHexInGamut(L, swatch.oklch.C, swatch.oklch.H);
+    ratio = contrastRatio(hexToRgb(hex), surfaceRgb);
+  }
+  return {
+    hex,
+    name: swatch.name,
+    swatch: swatch.hex,
+    adjusted: hex !== swatch.hex,
+    contrastOnSurface: ratio,
+    levelOnSurface: wcagLevel(ratio),
+  };
+}
+
+// Maps a palette's swatches onto surface, ink, and accents. An accent names
+// the same swatch in both modes, so `accent-N` stays one color family when
+// the scheme flips: the swatches the light surface and ink leave, by chroma.
+function deriveRoles(palette, mode = "light") {
+  const ground = deriveGround(palette, mode);
+  const light = mode === "light" ? ground : deriveGround(palette, "light");
+  const used = new Set([light.surface.hex, light.ink.hex]);
+  const remaining = palette.swatches.filter((s) => !used.has(s.hex));
   const accents = (remaining.length ? remaining : palette.swatches)
     .slice()
     .sort((a, b) => b.oklch.C - a.oklch.C);
 
-  const surfaceRgb = hexToRgb(surface.hex);
-  const inkRgb = hexToRgb(ink.hex);
-  const ratio = contrastRatio(surfaceRgb, inkRgb);
+  const surfaceRgb = hexToRgb(ground.surface.hex);
+  const ratio = contrastRatio(surfaceRgb, hexToRgb(ground.ink.hex));
 
   return {
     mode,
-    derivedNeutrals,
-    surface,
-    surfaceRaised,
-    ink,
-    inkMuted,
+    ...ground,
     contrast: { ratio, level: wcagLevel(ratio) },
-    accents: accents.map((s) => ({
-      hex: s.hex,
-      name: s.name,
-      contrastOnSurface: contrastRatio(s.rgb, surfaceRgb),
-      levelOnSurface: wcagLevel(contrastRatio(s.rgb, surfaceRgb)),
-    })),
+    accents: accents.map((s) => fitAccent(s, surfaceRgb, mode)),
   };
 }
 
@@ -449,6 +493,21 @@ function slugifyVar(name) {
 function fmtRatio(r) {
   return `${r.toFixed(2)}:1`;
 }
+
+function plural(n, word) {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+// "Kurenai, 6.63:1", or "Kurenai #9a2a2a lightened, 3.01:1" for a fitted one.
+function accentNote(a, mode) {
+  const from = a.adjusted
+    ? ` ${a.swatch} ${mode === "dark" ? "lightened" : "darkened"}`
+    : "";
+  return `${a.name}${from}, ${fmtRatio(a.contrastOnSurface)}`;
+}
+
+const ATTRIBUTION =
+  "The Dictionary of Color Combinations (colorcombinations.org), CC BY 4.0: https://creativecommons.org/licenses/by/4.0/";
 
 function fmtOklch({ L, C, H }) {
   return `oklch(${(L * 100).toFixed(1)}% ${C.toFixed(3)} ${H.toFixed(1)})`;
@@ -678,7 +737,9 @@ function cmdSearch(data, positional, opts) {
     return;
   }
 
-  console.log(`Showing ${shown.length} of ${matches.length} palettes:\n`);
+  console.log(
+    `Showing ${shown.length} of ${plural(matches.length, "palette")}:\n`,
+  );
   for (const p of shown) {
     const ja = p.titleJa ? ` (${p.titleJa})` : "";
     const sw = p.swatches.map((s) => `${s.hex} ${s.name}`).join(" · ");
@@ -747,19 +808,24 @@ function cmdShow(data, positional, opts) {
     );
   }
 
-  console.log("\nSuggested UI roles (light):");
-  console.log(
-    `  surface: ${light.surface.hex} (${light.surface.source}) · ink: ${light.ink.hex} (${light.ink.source}) → ${fmtRatio(light.contrast.ratio)} [${light.contrast.level}]`,
-  );
-  for (const a of light.accents) {
+  for (const roles of [light, dark]) {
+    console.log(`\nSuggested UI roles (${roles.mode}):`);
     console.log(
-      `  accent:  ${a.hex} (${a.name}) — on surface ${fmtRatio(a.contrastOnSurface)} [${a.levelOnSurface}]`,
+      `  surface: ${roles.surface.hex} (${roles.surface.source}) · ink: ${roles.ink.hex} (${roles.ink.source}) → ${fmtRatio(roles.contrast.ratio)} [${roles.contrast.level}]`,
     );
-  }
-  if (light.derivedNeutrals) {
-    console.log(
-      "  note: plate has no AA text pair on a light ground; paper/ink neutrals were tinted to the palette's hue.",
-    );
+    for (const a of roles.accents) {
+      const from = a.adjusted
+        ? `, from ${a.swatch} ${roles.mode === "dark" ? "lightened" : "darkened"}`
+        : "";
+      console.log(
+        `  accent:  ${a.hex} (${a.name}${from}) — on surface ${fmtRatio(a.contrastOnSurface)} [${a.levelOnSurface}]`,
+      );
+    }
+    if (roles.derivedNeutrals) {
+      console.log(
+        `  note: plate has no AA text pair on a ${roles.mode} ground; surface/ink neutrals were tinted to the palette's hue.`,
+      );
+    }
   }
 }
 
@@ -770,7 +836,7 @@ function cmdExport(data, positional, opts) {
   const light = deriveRoles(p, "light");
   const dark = deriveRoles(p, "dark");
 
-  const headerComment = `${p.title} (${p.slug}) — colorcombinations.org (CC BY 4.0)`;
+  const headerComment = `${p.title} (${p.slug}) — ${ATTRIBUTION}`;
 
   if (format === "css") {
     const lines = [`/* ${headerComment} */`, ":root {"];
@@ -787,7 +853,9 @@ function cmdExport(data, positional, opts) {
       lines.push(`  --${prefix}-ink: ${light.ink.hex};`);
       lines.push(`  --${prefix}-ink-muted: ${light.inkMuted.hex};`);
       light.accents.forEach((a, i) => {
-        lines.push(`  --${prefix}-accent-${i + 1}: ${a.hex}; /* ${a.name} */`);
+        lines.push(
+          `  --${prefix}-accent-${i + 1}: ${a.hex}; /* ${accentNote(a, "light")} */`,
+        );
       });
     }
     lines.push("}");
@@ -802,6 +870,11 @@ function cmdExport(data, positional, opts) {
       lines.push(`    --${prefix}-surface-raised: ${dark.surfaceRaised.hex};`);
       lines.push(`    --${prefix}-ink: ${dark.ink.hex};`);
       lines.push(`    --${prefix}-ink-muted: ${dark.inkMuted.hex};`);
+      dark.accents.forEach((a, i) => {
+        lines.push(
+          `    --${prefix}-accent-${i + 1}: ${a.hex}; /* ${accentNote(a, "dark")} */`,
+        );
+      });
       lines.push("  }");
       lines.push("}");
     }
@@ -821,7 +894,9 @@ function cmdExport(data, positional, opts) {
       lines.push(`  --color-ink: ${light.ink.hex};`);
       lines.push(`  --color-ink-muted: ${light.inkMuted.hex};`);
       light.accents.forEach((a, i) => {
-        lines.push(`  --color-accent-${i + 1}: ${a.hex}; /* ${a.name} */`);
+        lines.push(
+          `  --color-accent-${i + 1}: ${a.hex}; /* ${accentNote(a, "light")} */`,
+        );
       });
     }
     lines.push("}");
@@ -863,8 +938,7 @@ function cmdExport(data, positional, opts) {
           slug: p.slug,
           title: p.title,
           titleJa: p.titleJa,
-          attribution:
-            "The Dictionary of Color Combinations (colorcombinations.org), CC BY 4.0",
+          attribution: ATTRIBUTION,
           swatches: p.swatches.map((s) => ({
             name: s.name,
             nameJa: s.nameJa,
@@ -920,11 +994,13 @@ function cmdColor(data, positional, opts) {
     return;
   }
 
-  console.log(`Showing ${shown.length} of ${list.length} named colors:\n`);
+  console.log(
+    `Showing ${shown.length} of ${plural(list.length, "named color")}:\n`,
+  );
   for (const c of shown) {
     const ja = c.nameJa ? ` (${c.nameJa})` : "";
     console.log(
-      `${c.hex}  ${c.name}${ja} [${c.hue}] — ${c.paletteCount} palettes (${c.slug})`,
+      `${c.hex}  ${c.name}${ja} [${c.hue}] — ${plural(c.paletteCount, "palette")} (${c.slug})`,
     );
     if (c.meaning) console.log(`         ${c.meaning}`);
     if (shown.length === 1 || opts.palettes) {
