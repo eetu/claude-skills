@@ -1,6 +1,6 @@
 ---
 name: dependabot
-description: How eetu's repos keep dependencies current with few pull requests — a dependabot.yaml with one entry per ecosystem the repo has, a cooldown on every release, groups so each ecosystem opens one or two PRs a week (frameworks and crates that must move together, the rest of the minors and patches, all GitHub Actions in one), and an automerge workflow on GitHub's native auto-merge that waits for the one required check. Covers the repository settings it needs, which updates stay out (formatters alone, majors a tool can't take yet, action bumps merged by hand), and how to get a stuck Dependabot PR moving, whether it conflicts, is behind main or fails CI. Use when setting up a new repo, adding a language or a folder with its own lockfile, when there are too many Dependabot PRs, or when they are red, conflicting or never merge.
+description: How eetu's repos keep dependencies current with few pull requests — a dependabot.yaml with one entry per ecosystem the repo has, a cooldown on every release, groups so each ecosystem opens one or two PRs a week (frameworks and crates that must move together, the rest of the minors and patches, all GitHub Actions in one), and the shared eetu/actions/dependabot workflow, which checks that config and turns on GitHub's native auto-merge behind the one required check. Covers the repository settings and secrets it needs, the GitHub App that merges action bumps, which updates stay out (formatters alone, majors a tool can't take yet), the Renovate preset with the same ages, and how to get a stuck Dependabot PR moving, whether it conflicts, is behind main or fails CI. Use when setting up a new repo, adding a language or a folder with its own lockfile, when there are too many Dependabot PRs, or when they are red, conflicting or never merge.
 user-invocable: true
 ---
 
@@ -14,10 +14,10 @@ changes the lockfile under the others.
 
 Two templates sit beside this skill:
 
-| File                      | Lands at                           |
-| ------------------------- | ---------------------------------- |
-| `dependabot.yaml.example` | `.github/dependabot.yaml`          |
-| `automerge.yaml.example`  | `.github/workflows/automerge.yaml` |
+| File                                | Lands at                            |
+| ----------------------------------- | ----------------------------------- |
+| `dependabot.yaml.example`           | `.github/dependabot.yaml`           |
+| `workflows/dependabot.yaml.example` | `.github/workflows/dependabot.yaml` |
 
 ## Set up a repo
 
@@ -26,16 +26,31 @@ Two templates sit beside this skill:
    `Dockerfile` (`docker`) and `.github/workflows/` (`github-actions`, always `/`).
    `directory` is where the lockfile is, so a workspace needs one entry at its root.
 2. **Delete the groups that match nothing**, and add the families the repo has.
-3. **Copy `automerge.yaml`** and turn the repository setting on, which is off by
-   default. Without it the workflow fails:
+3. **Copy the workflow.** It runs `eetu/actions/dependabot` on every pull request:
+   the run fails when `dependabot.yaml` falls short of the cooldown and group rules
+   below, and on a Dependabot PR it turns on GitHub's native auto-merge.
+   `dependabot/check.sh` in `eetu/actions` runs the same check locally, with yq 4.
+   Pin the action to its latest tag's SHA ([[gh-workflows]]), and turn the
+   repository setting on, which is off by default. Without it the workflow fails:
 
    ```sh
    gh api --method PATCH repos/<owner>/<repo> -F allow_auto_merge=true
    ```
 
-4. **Require one check on `main`**, the `CI gate` of [[gh-workflows]]. Auto-merge
+4. **Give the workflow the App's secrets**, as Dependabot secrets: a workflow that
+   Dependabot starts reads no other kind. The `eetu-automerge` App is installed on
+   every repository of `eetu`, so these two are all a new repo needs:
+
+   ```sh
+   gh secret set AUTOMERGE_APP_CLIENT_ID --app dependabot -R <owner>/<repo>
+   gh secret set AUTOMERGE_APP_PRIVATE_KEY --app dependabot -R <owner>/<repo> < <key>
+   ```
+
+5. **Require one check on `main`**, the `CI gate` of [[gh-workflows]]. Auto-merge
    waits only for required checks, so without one a PR merges before its tests ran.
-5. **Leave "require branches to be up to date" off.** Dependabot doesn't rebase a PR
+   Nothing that waits for every check works here: CI skips jobs by path, and a
+   skipped job never finishes for it.
+6. **Leave "require branches to be up to date" off.** Dependabot doesn't rebase a PR
    that is merely behind, so with the rule on, every merge strands the PRs that are
    still open.
 
@@ -53,7 +68,7 @@ the catch-all last.
   `utoipa*`, or `opentelemetry*` with `tracing-opentelemetry`. Split up, they fail
   with E0277 or E0308 and never turn green.
 - **`actions`** takes all GitHub Actions updates (`patterns: ["*"]`), majors
-  included. They are merged by hand, and one PR a week is one review.
+  included, in one PR a week.
 - **`format`** keeps Biome, Prettier and its plugins out of `minor-and-patch`. A new
   version can format code differently, and one reformatted file would hold back every
   other update in the group. `ruff` gets the same treatment in a `uv` entry, because a
@@ -66,6 +81,9 @@ found. npm, cargo and uv take 14 days for a major, 7 for a minor and 5 for a pat
 Docker and GitHub Actions support only `default-days`; leave the `semver-*` keys out
 of those two.
 
+A repo on Renovate instead extends `github>eetu/actions//renovate/default#<tag>`:
+the same release ages, and minor and patch updates grouped.
+
 ## What to ignore
 
 Ignore a major only when a tool the repo depends on can't take it, with the reason in
@@ -75,11 +93,12 @@ a comment, and remove the line once it can:
   TypeScript 6
 - `eslint` in a repo whose shared config doesn't support the new major
 
-## Action bumps are merged by hand
+## Action bumps merge through the App
 
-The automerge job skips `dependabot/github_actions` branches. Those PRs change
-`.github/workflows/`, which `GITHUB_TOKEN` may not merge, and a change to CI deserves
-a look. A personal token for this alone isn't worth its reach.
+Those PRs change `.github/workflows/`, which `GITHUB_TOKEN` may not merge. Given
+`app-client-id` and `app-private-key`, the action mints a token from the
+`eetu-automerge` App (Contents, Pull requests and Workflows, read and write) for
+that merge. Without the secrets, action bumps wait for a person.
 
 ## When a PR is stuck
 
@@ -90,8 +109,9 @@ fails the same way in all of them is broken on `main`.
 | -------------------------------------- | ------------------------------------- | ---------------------------------------------------------------- |
 | Every PR fails the same job            | `main` or the toolchain, not the bump | Fix `main`, then comment `@dependabot rebase`                    |
 | Conflict                               | Another PR changed the lockfile       | `@dependabot rebase`, or `@dependabot recreate` if it was edited |
-| Green, auto-merge on, "behind"         | `main` requires up-to-date branches   | Turn the rule off (setup, step 5)                                |
-| Green, no auto-merge                   | The setting is off, or an action bump | Setup, step 3, or merge it by hand                               |
+| Green, auto-merge on, "behind"         | `main` requires up-to-date branches   | Turn the rule off (setup, step 6)                                |
+| Green, no auto-merge                   | The setting is off                    | Setup, step 3                                                    |
+| An action bump without auto-merge      | The App's secrets are missing         | Setup, step 4                                                    |
 | Type errors between two versions       | A family that was split               | Add the group; Dependabot replaces the single PRs                |
 | Formatting or new lint findings        | The formatter itself was bumped       | Take it over, see below                                          |
 | A module or a config file is not found | A major with a migration              | Take it over, see below                                          |

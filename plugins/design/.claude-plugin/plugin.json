@@ -1,0 +1,5 @@
+{
+  "name": "design",
+  "description": "Visual and color design skills, independent of any app stack: color-combinations (curated palettes from Sanzo Wada's 1933 Dictionary of Color Combinations and traditional Japanese colorways — offline search, WCAG contrast analysis, semantic role mapping, and CSS/Tailwind/canvas/packed-RGBA export).",
+  "author": { "name": "Eetu Sutinen" }
+}

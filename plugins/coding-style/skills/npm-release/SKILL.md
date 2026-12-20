@@ -1,6 +1,6 @@
 ---
 name: npm-release
-description: How eetu's npm libraries (@anarkisti/korpi, @anarkisti/dab, @anarkisti/biome-config, @glowbox/*) are versioned and published — a CHANGELOG [Unreleased] line per commit, 0.x semver (patch for additions, minor for a changed interface or output), a publish smoke that installs the packed tarball and typechecks every subpath under nodenext, an annotated v* tag on main, and a release.yaml that publishes over npm trusted publishing (OIDC, no token; provenance only from public repos; skips a version already published; rc dist-tag for prereleases). Covers the npmjs.com trusted-publisher setup and what its E404/E403 errors mean, and moving consumers onto the new version (yarn link first, Yarn's quarantine and npmPreapprovedPackages). Use when releasing a version, setting up publishing for a new package, a release workflow fails, or deciding a version number.
+description: How eetu's npm libraries (@anarkisti/korpi, @anarkisti/dab, @anarkisti/biome-config, @glowbox/*) are versioned and published — a CHANGELOG [Unreleased] line per commit, 0.x semver (patch for additions, minor for a changed interface or output), a publish smoke that installs the packed tarball and typechecks every subpath under nodenext, an annotated v* tag on main, and a release.yaml that publishes over npm trusted publishing (OIDC, no token; provenance only from public repos; skips a version already published; rc dist-tag for prereleases) and then creates the GitHub release from the changelog. Covers the npmjs.com trusted-publisher setup and what its E404/E403 errors mean, and moving consumers onto the new version (yarn link first, Yarn's quarantine and npmPreapprovedPackages). Use when releasing a version, setting up publishing for a new package, a release workflow fails, or deciding a version number.
 user-invocable: true
 ---
 
@@ -71,6 +71,9 @@ token starts no workflow, so Ship dispatches it), with
 - `yarn pack --out pkg.tgz`, then `npm publish pkg.tgz --access public --tag <t>`.
   Yarn packs (it resolves `workspace:^` ranges and runs `prepack`); npm publishes
   (it does the OIDC exchange).
+- the GitHub release, in a `github-release` job after the publish, its notes the
+  changelog section; `eetu/actions/release-notes` checks the section exists before
+  the publish (→ [[release]]).
 
 **Trusted publishing** replaces the token. On npmjs.com, each package's settings
 name a trusted publisher: the GitHub repo and the workflow file

@@ -57,7 +57,7 @@ If invoked with no concrete task, ask what the app does, then walk the scaffold.
   Cargo.toml Cargo.lock Dockerfile .dockerignore .gitignore
   install-hooks.sh  .githooks/pre-commit
   README.md  SECURITY.md  CLAUDE.md     # root CLAUDE.md — repo overview (see below)
-  .github/{workflows/{ci,dockerimage,automerge,cve-scan}.yaml, dependabot.yaml}
+  .github/{workflows/{ci,dockerimage,dependabot,cve-scan}.yaml, dependabot.yaml}
   .claude/skills/<name>-design/     # thin per-app design skill (see halo-design)
   backend/   # see rust-axum — carries its own CLAUDE.md
   frontend/  # see spa-frontend — has .node-version + vendored .yarn/releases + CLAUDE.md
@@ -201,18 +201,18 @@ templates in, substitute `<name>`/`<NAME>` (see "Per-app substitutions"), and
 re-resolve action SHAs. They're single-service shapes; each carries inline notes
 for the multi-service / polyglot fan-out.
 
-| File                                      | Lands at                             | Notes                                                 |
-| ----------------------------------------- | ------------------------------------ | ----------------------------------------------------- |
-| `justfile.example`                        | `justfile`                           | task runner; `dev` recipe has the child-tree teardown |
-| `install-hooks.sh.example`                | `install-hooks.sh`                   | **mode 755**                                          |
-| `pre-commit.example`                      | `.githooks/pre-commit`               | **mode 755**; staged-path branching                   |
-| `Dockerfile.example`                      | `Dockerfile`                         | vendored-yarn → xx cross-compile → scratch            |
-| `dependabot.yaml.example` in `dependabot` | `.github/dependabot.yaml`            | → `coding-style:dependabot`                           |
-| `SECURITY.md.example`                     | `SECURITY.md`                        | threat-model skeleton                                 |
-| `ci.yaml.example` in `gh-workflows`       | `.github/workflows/ci.yaml`          | → `coding-style:gh-workflows`; resolve SHAs first     |
-| `automerge.yaml.example` in `dependabot`  | `.github/workflows/automerge.yaml`   | → `coding-style:dependabot`; needs `allow_auto_merge` |
-| `workflows/dockerimage.yaml.example`      | `.github/workflows/dockerimage.yaml` | build+push linux/arm64 to GHCR                        |
-| `workflows/cve-scan.yaml.example`         | `.github/workflows/cve-scan.yaml`    | weekly trivy → Security tab                           |
+| File                                                | Lands at                             | Notes                                                 |
+| --------------------------------------------------- | ------------------------------------ | ----------------------------------------------------- |
+| `justfile.example`                                  | `justfile`                           | task runner; `dev` recipe has the child-tree teardown |
+| `install-hooks.sh.example`                          | `install-hooks.sh`                   | **mode 755**                                          |
+| `pre-commit.example`                                | `.githooks/pre-commit`               | **mode 755**; staged-path branching                   |
+| `Dockerfile.example`                                | `Dockerfile`                         | vendored-yarn → xx cross-compile → scratch            |
+| `dependabot.yaml.example` in `dependabot`           | `.github/dependabot.yaml`            | → `coding-style:dependabot`                           |
+| `SECURITY.md.example`                               | `SECURITY.md`                        | threat-model skeleton                                 |
+| `ci.yaml.example` in `gh-workflows`                 | `.github/workflows/ci.yaml`          | → `coding-style:gh-workflows`; resolve SHAs first     |
+| `workflows/dependabot.yaml.example` in `dependabot` | `.github/workflows/dependabot.yaml`  | → `coding-style:dependabot`; needs `allow_auto_merge` |
+| `workflows/dockerimage.yaml.example`                | `.github/workflows/dockerimage.yaml` | build+push linux/arm64 to GHCR                        |
+| `workflows/cve-scan.yaml.example`                   | `.github/workflows/cve-scan.yaml`    | weekly trivy → Security tab                           |
 
 ## App-level tooling (owned here)
 
@@ -252,10 +252,11 @@ test --workspace`). Add an `integration` job if there's an integration crate
   `actions/delete-package-versions` prune untagged (keep 5). **One image per
   service** — repeat the build-push per service (build each service's image),
   each its own target stage + ghcr repo + paths-filter gate.
-- **`dependabot.yaml` and `automerge.yaml`** follow `coding-style:dependabot`, which
-  has both templates, the groups, the cooldown and the repository settings they need.
-  An app has npm at `/frontend`, cargo at `/`, docker and github-actions, plus one
-  entry per non-Rust sidecar (e.g. uv at `/shim`).
+- **`dependabot.yaml` and `workflows/dependabot.yaml`** follow
+  `coding-style:dependabot`, which has both templates, the groups, the cooldown,
+  the App that merges action bumps and the repository settings they need. An app
+  has npm at `/frontend`, cargo at `/`, docker and github-actions, plus one entry
+  per non-Rust sidecar (e.g. uv at `/shim`).
 - **`cve-scan.yaml`:** weekly trivy, SARIF → Security tab, report-only; matrix over
   every service image (per-image SARIF category).
 - **Dockerfile:** multi-stage, `tonistiigi/xx` cross-compile → `scratch`. Stages:

@@ -143,6 +143,8 @@ The flow umpio and nib use. `just release X.Y.Z` opens a pull request from
   `workflow_dispatch` trigger. A dispatched release checks it is running on a
   `v*` tag, since a dispatch can name any ref.
 - Ship's permissions: `contents: write`, `pull-requests: write`, `actions: write`.
+- The release's notes are the changelog section and its compare link, never
+  `--generate-notes`; the Release check shows them in its summary (→ [[release]]).
 
 ## Fast jobs
 
