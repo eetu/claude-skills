@@ -88,15 +88,17 @@ PRs on Mondays: `github>eetu/actions//renovate/default#<tag>` in `eetu`,
 `github>invinite-fi/ci-workflows//renovate/default` in `invinite-fi`. The groups are
 package rules:
 
-| Group           | Rule                                                                                     |
-| --------------- | ---------------------------------------------------------------------------------------- |
-| minor-and-patch | `matchUpdateTypes: ["minor", "patch"]`, `groupName: "{{manager}} minor-and-patch"`       |
-| a family        | `matchPackageNames`, `groupName`, `separateMajorMinor: false`                            |
-| format          | the same, with `groupName: "{{manager}} format"`                                         |
-| actions         | `matchManagers: ["github-actions"]`, `groupName: "actions"`, `separateMajorMinor: false` |
+| Group           | Rule                                                                                                                   |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| minor-and-patch | `groupName: "{{manager}} minor-and-patch"` on every patch, and on every minor with `matchCurrentVersion: "!/^v?0\\./"` |
+| a family        | `matchPackageNames`, `groupName`, `separateMajorMinor: false`                                                          |
+| format          | the same, with `groupName: "{{manager}} format"`                                                                       |
+| actions         | `matchManagers: ["github-actions"]`, `groupName: "actions"`, `separateMajorMinor: false`                               |
 
 `groupName` is a template, so the `{{manager}}` rule gives each ecosystem its own PR.
-Four things work differently from Dependabot:
+A minor below 1.0 comes alone, like a major, since semver lets it break things.
+`matchIsBreaking` would leave that to each versioning, and docker versioning counts only
+majors as breaking. Four things work differently from Dependabot:
 
 - **A group's majors split off** into a `major-<group>` PR unless the rule sets
   `separateMajorMinor: false`.
