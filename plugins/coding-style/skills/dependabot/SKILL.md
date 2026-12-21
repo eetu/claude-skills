@@ -88,15 +88,17 @@ PRs on Mondays: `github>eetu/actions//renovate/default#<tag>` in `eetu`,
 `github>invinite-fi/ci-workflows//renovate/default` in `invinite-fi`. The groups are
 package rules:
 
-| Group           | Rule                                                                                     |
-| --------------- | ---------------------------------------------------------------------------------------- |
-| minor-and-patch | `matchUpdateTypes: ["minor", "patch"]`, `groupName: "{{manager}} minor-and-patch"`       |
-| a family        | `matchPackageNames`, `groupName`, `separateMajorMinor: false`                            |
-| format          | the same, with `groupName: "{{manager}} format"`                                         |
-| actions         | `matchManagers: ["github-actions"]`, `groupName: "actions"`, `separateMajorMinor: false` |
+| Group           | Rule                                                                                                                   |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| minor-and-patch | `groupName: "{{manager}} minor-and-patch"` on every patch, and on every minor with `matchCurrentVersion: "!/^v?0\\./"` |
+| a family        | `matchPackageNames`, `groupName`, `separateMajorMinor: false`                                                          |
+| format          | the same, with `groupName: "{{manager}} format"`                                                                       |
+| actions         | `matchManagers: ["github-actions"]`, `groupName: "actions"`, `separateMajorMinor: false`                               |
 
 `groupName` is a template, so the `{{manager}}` rule gives each ecosystem its own PR.
-Three things work differently from Dependabot:
+A minor below 1.0 comes alone, like a major, since semver lets it break things.
+`matchIsBreaking` would leave that to each versioning, and docker versioning counts only
+majors as breaking. Four things work differently from Dependabot:
 
 - **A group's majors split off** into a `major-<group>` PR unless the rule sets
   `separateMajorMinor: false`.
@@ -105,6 +107,8 @@ Three things work differently from Dependabot:
   patch updates itself splits the Actions PR in two; delete that rule.
 - **An update that never merges itself**, such as one with a checksum to update by hand,
   holds back the rest of its group. Give it a `groupName` of its own.
+- **New PRs are rate-limited** to 2 an hour by default. A repo that runs Renovate once
+  in its Monday schedule would get 2 a week, so the presets set `prHourlyLimit: 0`.
 
 A self-hosted Renovate runs from a cron, which GitHub can start hours late, so a
 schedule window shorter than a day gets missed. Its GitHub App needs Checks and Commit
