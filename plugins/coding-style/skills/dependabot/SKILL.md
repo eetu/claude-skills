@@ -1,6 +1,6 @@
 ---
 name: dependabot
-description: How eetu's repos keep dependencies current with few pull requests — a dependabot.yaml with one entry per ecosystem the repo has, a cooldown on every release, groups so each ecosystem opens one or two PRs a week (frameworks and crates that must move together, the rest of the minors and patches, all GitHub Actions in one), and the shared eetu/actions/dependabot workflow, which checks that config and turns on GitHub's native auto-merge behind the one required check. Covers the repository settings and secrets it needs, the GitHub App that merges action bumps, which updates stay out (formatters alone, majors a tool can't take yet), the Renovate preset with the same ages, and how to get a stuck Dependabot PR moving, whether it conflicts, is behind main or fails CI. Use when setting up a new repo, adding a language or a folder with its own lockfile, when there are too many Dependabot PRs, or when they are red, conflicting or never merge.
+description: How eetu's repos keep dependencies current with few pull requests — a dependabot.yaml with one entry per ecosystem the repo has, a cooldown on every release, groups so each ecosystem opens one or two PRs a week (frameworks and crates that must move together, the rest of the minors and patches, all GitHub Actions in one), and the shared eetu/actions/dependabot workflow, which checks that config and turns on GitHub's native auto-merge behind the one required check. Covers the repository settings and secrets it needs, the GitHub App that merges action bumps, which updates stay out (formatters alone, majors a tool can't take yet), the Renovate presets with the same ages and groups, and how to get a stuck Dependabot PR moving, whether it conflicts, is behind main or fails CI. Use when setting up a new repo, adding a language or a folder with its own lockfile, when there are too many Dependabot PRs, or when they are red, conflicting or never merge.
 user-invocable: true
 ---
 
@@ -81,8 +81,35 @@ found. npm, cargo and uv take 14 days for a major, 7 for a minor and 5 for a pat
 Docker and GitHub Actions support only `default-days`; leave the `semver-*` keys out
 of those two.
 
-A repo on Renovate instead extends `github>eetu/actions//renovate/default#<tag>`:
-the same release ages, and minor and patch updates grouped.
+## On Renovate
+
+A repo on Renovate extends a preset with the same release ages and groups, opening new
+PRs on Mondays: `github>eetu/actions//renovate/default#<tag>` in `eetu`,
+`github>invinite-fi/ci-workflows//renovate/default` in `invinite-fi`. The groups are
+package rules:
+
+| Group           | Rule                                                                                     |
+| --------------- | ---------------------------------------------------------------------------------------- |
+| minor-and-patch | `matchUpdateTypes: ["minor", "patch"]`, `groupName: "{{manager}} minor-and-patch"`       |
+| a family        | `matchPackageNames`, `groupName`, `separateMajorMinor: false`                            |
+| format          | the same, with `groupName: "{{manager}} format"`                                         |
+| actions         | `matchManagers: ["github-actions"]`, `groupName: "actions"`, `separateMajorMinor: false` |
+
+`groupName` is a template, so the `{{manager}}` rule gives each ecosystem its own PR.
+Three things work differently from Dependabot:
+
+- **A group's majors split off** into a `major-<group>` PR unless the rule sets
+  `separateMajorMinor: false`.
+- **The last matching rule wins**, so families come after minor-and-patch, and a repo's
+  own `groupName` rule overrides the preset's. A repo that groups its Actions minor and
+  patch updates itself splits the Actions PR in two; delete that rule.
+- **An update that never merges itself**, such as one with a checksum to update by hand,
+  holds back the rest of its group. Give it a `groupName` of its own.
+
+A self-hosted Renovate runs from a cron, which GitHub can start hours late, so a
+schedule window shorter than a day gets missed. Its GitHub App needs Checks and Commit
+statuses besides Contents, Issues, Pull requests and Workflows; without them Renovate
+pushes the first branch, then stops with "Integration unauthorized".
 
 ## What to ignore
 
