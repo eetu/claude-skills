@@ -212,6 +212,8 @@ under guard.
   followed by how.
 - An instructions file (CLAUDE.md, AGENTS.md) is shorthand for maintainers. Its
   voice, terse invariants about components, doesn't carry into pages for users.
+  Terse still names its subjects, because an agent copies the voice of a file it
+  reads every session.
 - Wording already in the repo is precedent, not a decision. A correction made
   for accuracy ("can't see your files" → "gets only a copy of the project")
   fixed the claim but not the voice, and a sentence moved to another layer is
