@@ -1,6 +1,6 @@
 ---
 name: brevity
-description: Language-agnostic rule for every project — a comment, doc line, commit message, PR description or changelog entry must tell the reader something the code does not, or it does not get written. Applies whenever writing or reviewing any prose artifact in any repo. Bans the kinds that carry no information: documenting an absence ("there is no write route"), padding a real point with elaboration, and tests that assert an absence. Covers shipped-prose density (changelogs/commits/PRs: fewer words, same information, and the ratchet that makes each release wordier than the last). Also records which anti-verbosity instructions are model-version workarounds, to be deleted rather than accumulated.
+description: Language-agnostic rule for every project — a comment, doc line, commit message, PR description, changelog entry or piece of text on screen (a label, hint, tooltip, card) must tell the reader something the code does not, or it does not get written. Applies whenever writing or reviewing any prose artifact or interface text in any repo. A line that stays names its subject instead of leaning on "it". Bans the kinds that carry no information: documenting an absence ("there is no write route"), padding a real point with elaboration, and tests that assert an absence. Covers shipped-prose density (changelogs/commits/PRs: fewer words, same information, and the ratchet that makes each release wordier than the last). Also records which anti-verbosity instructions are model-version workarounds, to be deleted rather than accumulated.
 user-invocable: true
 ---
 
@@ -27,6 +27,21 @@ Before writing a line, ask: **what would a reader get wrong without this?**
 
 If the answer is "nothing", delete it. Not reword it — delete it. Rewording a
 zero-information line produces a shorter zero-information line.
+
+## Shorter, not squeezed
+
+A line that stays names its subject. Swapping nouns for "it" saves words by
+making the reader work out what "it" is, so repeat the noun, and cut a fact when
+the line is still too long. "How hard it pulls away from there" → "a rocket's
+acceleration". [[tight-docs]] has the full rule under "Sentences" and "Voice".
+
+## Text on screen
+
+A label, hint, tooltip, card or empty state says what to do or what the thing
+is, then stops. Each one is read alone, with no earlier sentence for "it" to
+point to. A card that says "swipe up" under an arrow is finished: "a tap plays
+as it is · added to the home screen, it has no bars at all" below the arrow adds
+nothing the player needs.
 
 ## The kinds that never earn their place
 
