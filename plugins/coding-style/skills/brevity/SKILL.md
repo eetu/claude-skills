@@ -1,6 +1,6 @@
 ---
 name: brevity
-description: Language-agnostic rule for every project — a comment, doc line, commit message, PR description, changelog entry or piece of text on screen (a label, hint, tooltip, card) must tell the reader something the code does not, or it does not get written. Applies whenever writing or reviewing any prose artifact or interface text in any repo. A line that stays names its subject instead of leaning on "it". Bans the kinds that carry no information: documenting an absence ("there is no write route"), padding a real point with elaboration, and tests that assert an absence. Covers shipped-prose density (changelogs/commits/PRs: fewer words, same information, and the ratchet that makes each release wordier than the last). Also records which anti-verbosity instructions are model-version workarounds, to be deleted rather than accumulated.
+description: Language-agnostic rule for every project — a comment, doc line, commit or PR title, commit message, PR description, changelog entry or piece of text on screen (a label, hint, tooltip, card) must tell the reader something the code does not, or it does not get written. Applies whenever writing or reviewing any prose artifact or interface text in any repo. A line that stays names its subject instead of leaning on "it". Bans the kinds that carry no information: documenting an absence ("there is no write route"), padding a real point with elaboration, and tests that assert an absence. Covers shipped prose (commit and PR titles, bodies, changelogs: fewer words, same information, natural phrasing, and why the style of the log above is not copied). Also records which anti-verbosity instructions are model-version workarounds, to be deleted rather than accumulated.
 user-invocable: true
 ---
 
@@ -74,7 +74,19 @@ nothing the player needs.
 
 ## Shipped prose: commits, PRs, changelogs
 
-Scanned, not read. The goal is **fewer words, same information**.
+Scanned, not read. The goal is **fewer words, same information**, in the words
+you would use to tell a colleague.
+
+- **Commit and PR titles** are short and to the point; the details go in the
+  description. Name the thing by its usual name and say what is new about it.
+  Most fit in 50 characters without being squeezed: "feat: xsec drag" is as hard
+  to read as a title that runs on.
+
+  | Clumsy                                                                   | Natural                                    |
+  | ------------------------------------------------------------------------ | ------------------------------------------ |
+  | feat: the cross-section is dragged by its line, and drawn on             | feat: draggable cross-section              |
+  | fix: the swipe works again after a phone is turned back upright          | fix: swipe after rotating back to portrait |
+  | feat: the song is worked on at /\_\_rivi/, and heard in the running game | feat: live song editing in the dev server  |
 
 - **Commit bodies and PR descriptions** state what changed, plus the one or two
   things a reviewer cannot infer from the diff — a breaking change, a decision
@@ -83,9 +95,11 @@ Scanned, not read. The goal is **fewer words, same information**.
 - **Changelog entries** are one or two lines of user-visible effect, in Keep a
   Changelog groups; [[changelog]] has the structure and what stays out. The
   _why it had to work this way_ lives in code comments and internal docs.
-- **Verbosity compounds across releases.** Each new entry mimics the tone of the
-  one above it, so drift only ever ratchets up. Calibrate a new entry against
-  the shortest good entries, not the latest.
+- **Phrasing is inherited.** A new title or entry mimics the ones above it, so
+  clumsy or wordy phrasing from one session, or an older model, is copied and
+  drifts further. Take the format (`feat:`, a scope) from the log and the wording
+  from the change itself. Calibrate against the shortest good entries, not the
+  latest.
 
 A verification result is information: keep the numbers, drop the adjectives.
 
