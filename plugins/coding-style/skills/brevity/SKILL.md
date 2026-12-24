@@ -43,6 +43,12 @@ point to. A card that says "swipe up" under an arrow is finished: "a tap plays
 as it is · added to the home screen, it has no bars at all" below the arrow adds
 nothing the player needs.
 
+Write it for the person using the tool, not for someone reading its code: say
+what happens to the thing they are working on, in their words. A code comment or
+a variable's name is not that text. "What Select and Move take, they take on
+every slice" → "Move, copy or delete on every slice at once". Read the line
+aloud, and rewrite any line nobody would say to a colleague.
+
 ## The kinds that never earn their place
 
 - **An absence.** "There is no write route", "position is not configured here",
