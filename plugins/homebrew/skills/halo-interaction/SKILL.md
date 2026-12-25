@@ -1,6 +1,6 @@
 ---
 name: halo-interaction
-description: The interaction discipline for eetu's homebrew web apps — the behavioural counterpart to halo-design's visual identity. Shell layout (which region holds what), control grammar for optional things, context-menu policy, keyboard map rules, mouse/gesture vocabulary, floating states, undo semantics, dialogs, status feedback, and what persists across reloads. Use when building any app with a working surface (canvas, list, tree, grid) — a new tool from scratch, or aligning an existing one (nib, dab). Distilled from building dab, where every rule here was first gotten wrong.
+description: The interaction discipline for eetu's homebrew web apps — the behavioural counterpart to halo-design's visual identity. Shell layout (which region holds what), control grammar for optional things, context-menu policy, keyboard map rules, mouse/gesture vocabulary, floating states, undo semantics, dialogs, status feedback, and what persists across reloads. Use when building any app with a working surface (canvas, list, tree, grid) — a new tool from scratch, or aligning an existing one (nib, dab).
 user-invocable: true
 ---
 
@@ -111,17 +111,17 @@ the browser menu; nothing else shows the browser's.**
   who sometimes gets Back/Reload and sometimes your menu stops right-clicking.
 - **The text-field exception must actually win.** Any ancestor with its own
   `oncontextmenu` must check the target first, or a number input inside a
-  menu-bearing row silently loses paste and spellcheck. (dab shipped this bug
-  twice.)
+  menu-bearing row silently loses paste and spellcheck.
 - **Disabled items render greyed with the reason as their hint — never filtered
   out.** An action that vanishes teaches that it doesn't exist; one that greys
   with "this part is borrowed — open X to change it" teaches the model.
 - **A menu names its subject** as a heading (the swatch's character, the part's
   path). Four verbs with no subject read as noise.
-- **Labels are verbs; hints are facts.** A hint earns its place only carrying a
-  size, a count, a character, or the reason an item is grey — never prose
-  re-explaining the label ("erase these cells", "an independent copy"). If the
-  label needs explaining, fix the label.
+- **In a menu, labels are verbs and hints are facts.** A hint earns its
+  place only carrying a size, a count, a character, or the reason an item is grey
+  — never prose re-explaining the label ("erase these cells", "an independent
+  copy"). If the label needs explaining, fix the label. The wording of tooltips
+  and other text on screen is `coding-style:brevity`'s.
 - Menus close when the document changes under them, and when a mode opens.
 
 ## Keyboard

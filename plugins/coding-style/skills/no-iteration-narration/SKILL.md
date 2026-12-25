@@ -1,13 +1,13 @@
 ---
 name: no-iteration-narration
-description: Language-agnostic enforcement for every project — ban the iteration journey from every written artifact in any language: code comments, documentation, CHANGELOGs, PR descriptions, commit bodies, test names. Applies whenever writing or reviewing any of those, in any codebase. The default failure mode is narrating how the work went ("previously X, now Y", fixing bugs that never shipped, citing the earlier wrong approach); every artifact instead describes the final model as if it had always been the design. The narrow exception: a genuinely counter-intuitive trap worth a warning to the next person, recorded as a fact about the world, not as a story about the session.
+description: Language-agnostic enforcement for every project — ban the iteration journey from every written artifact in any language: code comments, documentation, CHANGELOGs, PR descriptions, commit bodies, test names, skills and other instruction files. Applies whenever writing or reviewing any of those, in any codebase. The default failure mode is narrating how the work went ("previously X, now Y", fixing bugs that never shipped, citing the earlier wrong approach); every artifact instead describes the final model as if it had always been the design. The narrow exception: a genuinely counter-intuitive trap worth a warning to the next person, recorded as a fact about the world, not as a story about the session.
 user-invocable: true
 ---
 
 > **Scope.** Generic coding enforcement, like [[lint-format]]: it applies to
 > **every prose artifact in every language and every repo** — comments, docs,
 > README, CHANGELOG, PR/MR descriptions, commit messages, test names, memory
-> files. Language skills (e.g. [[ts-style]]) restate it for their territory;
+> files, skills and CLAUDE.md. Language skills (e.g. [[ts-style]]) restate it for their territory;
 > this skill is the rule.
 
 # no-iteration-narration

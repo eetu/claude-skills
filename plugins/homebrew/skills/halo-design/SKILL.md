@@ -138,7 +138,8 @@ the same family.
 
 ## Voice
 
-Lowercase, terse, numbers-do-the-talking. No marketing voice, no exclamation
+Lowercase and brief, and the numbers do the talking. Brief means fewer facts, each
+in a natural phrase (`coding-style:brevity`). No marketing voice, no exclamation
 marks, no emoji. Empty states get at most one quiet line. Each app picks a
 flavor (e.g. a localized tongue, archival, dry) but the restraint is shared.
 
