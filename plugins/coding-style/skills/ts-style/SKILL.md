@@ -122,8 +122,9 @@ per-project.
 
 ## Comments: the final model, never the journey
 
-Comments describe the code **as it is** — a constraint, an invariant, a
-non-obvious why. They are read by someone months later with no memory of how
+[[no-iteration-narration]] has the whole rule, and [[brevity]] says which comments
+earn their place. In short, comments describe the code **as it is** — a
+constraint, an invariant, a non-obvious why. They are read by someone months later with no memory of how
 the code got here, so:
 
 - **Never narrate iteration history.** No "previously X, now Y", no discarded

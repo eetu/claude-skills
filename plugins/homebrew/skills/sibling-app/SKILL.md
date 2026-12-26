@@ -74,7 +74,9 @@ If invoked with no concrete task, ask what the app does, then walk the scaffold.
 Every app carries a **root `CLAUDE.md`** plus **one per service/area** (`backend/`,
 `frontend/`, and each extra crate/sidecar — `press/`, `shim/`, …). README is for
 humans; CLAUDE.md is the agent's map. Keep them terse; don't repeat what the code
-or a skill already says — record the non-obvious invariants.
+or a skill already says — record the non-obvious invariants. How to write docs,
+comments, commits and PRs is the skills' job, so a CLAUDE.md covers writing only
+where the project needs something different.
 
 Root `CLAUDE.md` structure (see `chat/CLAUDE.md`, `scribe/CLAUDE.md`):
 

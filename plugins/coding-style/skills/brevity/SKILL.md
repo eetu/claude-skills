@@ -49,6 +49,12 @@ a variable's name is not that text. "What Select and Move take, they take on
 every slice" → "Move, copy or delete on every slice at once". Read the line
 aloud, and rewrite any line nobody would say to a colleague.
 
+In a tooltip the label is the subject, so the text after the label starts with
+the verb: "Fill: colours a connected area with the selected colour". The reader
+has used this kind of tool before, so skip what the name already says, and add a
+second line only for what can't be guessed, such as a modifier key. "It" is right
+when its noun is just before: "Drag the outline to move it".
+
 ## The kinds that never earn their place
 
 - **An absence.** "There is no write route", "position is not configured here",
